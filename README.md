@@ -1,4 +1,4 @@
-# XGO Duck AI
+# LuwuDynamics X-GO Duck Robot Powered by Arduino Uno Q and /IOTCONNECT
 
 [XGO Duck Wiki](https://wiki.xgorobot.com/kb/the-xgo-series-robot/models/duck) · [FAQ](https://wiki.xgorobot.com/kb/the-xgo-series-robot/duck-troubleshooting?model=duck) · [Changelog](docs/CHANGELOG.md)
 
@@ -139,8 +139,6 @@ Once the page opens after the reboot, you can delete the ZIP. Keep the extracted
 To print the parts and prepare the carrier board, follow [xgoduck_hardware](https://github.com/LuwuDynamics/xgoduck_hardware/tree/master).
 
 [Audio/video installation guide (PDF)](docs/xgo-duck-av-installation.pdf) · [Download the bilingual assembly PPTX (about 69 MB)](https://github.com/LuwuDynamics/xgoduck_runtime_arduino/raw/ai-chat-audio-video-tof/assembly/xgo-duck-assembly-zh-en-20261016.pptx)
-
-<img src="docs/images/wiring/overview-en.png" alt="XGO Duck physical wiring diagram for the UNO Q, carrier, camera, ToF module, speakers and fill light" width="960">
 
 ## 7. IMU and servo calibration
 
