@@ -231,14 +231,6 @@ Follow [docs/iotconnect.md](docs/iotconnect.md) to create the device, install it
 - On power-up, Duck tries USB Host for up to 5 seconds of device detection. It keeps Host if a USB camera or audio device is detected and switches to Device otherwise. For accessories plugged in after boot, use the **USB Host** switch at the top of the cockpit over Wi-Fi after stopping Duck. Switching interrupts the current USB connection.
 - The cockpit displays an 8×8 distance map with a working ToF sensor. Forward travel slows within 15 cm and stops at 10 cm by default. If ToF is absent or offline, you can issue a new forward command without distance-based avoidance. Stale or invalid readings while the sensor reports ranging still pause forward travel. [Avoidance settings](docs/forward-avoidance.md)
 
-## FAQ
-
-### 1. Duck shakes or walks unsteadily
-
-1. Stop moving, support Duck, and release servo torque. Use **Servo setup → Single-servo installation check** to verify IDs, mounting positions and order. Check the servo horns and retaining screws for looseness.
-2. Open **Calibration** on port 9527. Follow [step 7](#7-imu-and-servo-calibration) to calibrate all 15 servos, then the IMU, and check the default pose.
-3. Open **Servo setup** and click **Scan all IDs**. Select each servo, set **KP to 5** and **KD to 10**, then click **Set KpKd** and **Read** to verify the saved and runtime values. Power-cycling reloads the saved values.
-
 ## Resources
 
 - Luwu Dynamics, designers of XGO Duck's core robotics hardware and software:
