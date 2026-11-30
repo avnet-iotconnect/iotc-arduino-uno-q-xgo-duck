@@ -27,14 +27,10 @@ When the gamepad or cockpit is driving, cloud motion commands are refused until 
 
 ## 1. Prerequisites
 
-1. An XGO Duck that finished steps 1–7 of the [main README](../README.md), running an XGO Duck AI App built from
-   this repository. The App's local control page at `http://<board-ip>:9527/` shows a **Cloud control** panel.
+1. An XGO Duck that finished steps 1–7 of the [main README](../README.md).
+   Its local control page at `http://<board-ip>:9527/` shows a **Cloud control** panel.
 2. Internet access for the board
-3. A PC on the same network as the board, with `ssh` and `scp`
-   (built into Linux, macOS and Windows 10/11)
-4. This repository on the PC
-
-The first start after installing the App downloads the /IOTCONNECT SDK into the App's Python environment.
+3. A PC on the same network as the board, with `ssh` (built into Linux, macOS and Windows 10/11)
 
 ## 2. Cloud Account Setup
 
@@ -51,33 +47,23 @@ A free trial subscription is available, no credit card required:
 
 1. Log in at [console.iotconnect.io](https://console.iotconnect.io) and open the **Device** module.
 2. At the bottom of the page, click **Templates**, then **Create Template**.
-3. Click **Import**, and select [`cloud/templates/xgoduck-template.json`](../cloud/templates/xgoduck-template.json).
+3. Download [`xgoduck-template.json`](../cloud/templates/xgoduck-template.json) (use GitHub's **Download raw file** button).
+4. Click **Import**, and select that file.
 
 ## 4. Generate the Device Certificate
 
 Duck authenticates with its own certificate. The key is created on the board and never leaves it.
 
+Connect to the board with `ssh arduino@<board-ip>`, and run the script from the folder the installer was extracted to.
 Replace `MYUNIQUEID` with a Unique ID for this duck, e.g. `xgoduck-lab`.
 It can contain letters, numbers and hyphens.
-Replace `arduino.local` with the board's IP address if the name doesn't resolve.
-Enter the board's `arduino` password when asked.
 
-**Linux/macOS:**
-```bash
-bash cloud/tools/setup-iotconnect.sh cert --duid MYUNIQUEID --board arduino.local
+```sh
+bash ~/xgoduck-iotconnect-1.0.0/iotconnect.sh cert MYUNIQUEID
 ```
 
-**Windows (PowerShell):**
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\cloud\tools\setup-iotconnect.ps1 cert -Duid MYUNIQUEID -Board arduino.local
-```
-
-The script finds the installed XGO Duck App, writes the certificate and key to its `data/iotconnect/` folder,
-and prints the certificate from `-----BEGIN CERTIFICATE-----` to `-----END CERTIFICATE-----`.
-Running it again prints the same certificate.
-If several XGO Duck Apps are installed and none is the default App, the script lists them.
-Pass the right one with `--app-dir` (`-AppDir` on Windows).
+The script prints the certificate from `-----BEGIN CERTIFICATE-----` to `-----END CERTIFICATE-----`.
+Running it again with the same Unique ID prints the same certificate.
 
 ## 5. Create the Device in /IOTCONNECT
 
@@ -92,15 +78,14 @@ Pass the right one with `--app-dir` (`-AppDir` on Windows).
 
 ## 6. Install the Device Configuration
 
-**Linux/macOS:**
-```bash
-bash cloud/tools/setup-iotconnect.sh install --config iotcDeviceConfig.json --board arduino.local
+On the board, run:
+
+```sh
+bash ~/xgoduck-iotconnect-1.0.0/iotconnect.sh config
 ```
 
-**Windows (PowerShell):**
-```powershell
-.\cloud\tools\setup-iotconnect.ps1 install -Config iotcDeviceConfig.json -Board arduino.local
-```
+Open `iotcDeviceConfig.json` on the PC in a text editor, copy all of it, paste it into the SSH window, then press
+**Enter** and **Ctrl+D**.
 
 The running App picks up the file within 10 seconds, with no restart.
 The script waits for the connection and prints:
@@ -113,12 +98,9 @@ Installed the configuration for MYUNIQUEID. Waiting for the App to connect...
 The **Cloud control** panel on `http://<board-ip>:9527/` then shows **connected**.
 Telemetry appears on the device's **Live Data** tab in the /IOTCONNECT console.
 
-To check the connection later, run the same script with `status`.
+To check the connection later, run `iotconnect.sh status`.
 
-> [!IMPORTANT]
-> The certificate and configuration live in the App's `data/` folder with the calibration.
-> When updating the App, migrate the whole `data/` folder as described in
-> [deployment.md](deployment.md#updating-and-rollback), or repeat steps 4–6.
+The installer keeps the certificate and configuration when you update.
 
 ## 7. Drive Duck From the Dashboard
 

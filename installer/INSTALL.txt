@@ -1,0 +1,16 @@
+XGO Duck with /IOTCONNECT, for the Arduino UNO Q
+
+1. Set up the board's Wi-Fi and password in Arduino App Lab, then connect over SSH: ssh arduino@<board-ip>
+2. On the board, from this folder: bash install.sh
+   It installs everything, starts XGO Duck and turns on autostart. It doesn't download anything or reflash the OS.
+   If an XGO Duck App is already installed, its calibration, settings and /IOTCONNECT certificate are kept,
+   and the old App stays in place.
+3. Connect to /IOTCONNECT:
+   a. In the /IOTCONNECT console, import xgoduck-template.json as a device template.
+   b. On the board: bash iotconnect.sh cert MYUNIQUEID
+   c. In the console, create a device with that Unique ID, the xgoduck template and the printed certificate.
+      Download its iotcDeviceConfig.json.
+   d. On the board: bash iotconnect.sh config
+      Paste the contents of iotcDeviceConfig.json.
+
+If the install is interrupted, run install.sh again.

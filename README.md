@@ -73,7 +73,7 @@ The /IOTCONNECT dashboard is the primary way to control Duck. A local browser pa
 
 Prepare an Arduino UNO Q running official Debian 13, a carrier board, a USB data cable, a battery and servos. A VL53L5CX ToF sensor on the onboard Qwiic port is optional. The USB microphone, speaker and camera are only used by the early A/V features.
 
-The first seven steps follow the official developer guide, with this repository’s XGO Duck AI packages and startup commands.
+The first seven steps follow the official developer guide, with this repository’s installer.
 
 ## Repository Layout
 
@@ -81,7 +81,8 @@ The first seven steps follow the official developer guide, with this repository�
 | --- | --- |
 | `app.yaml`, [python/](python/), [sketch/](sketch/), [assets/](assets/) | The XGO Duck AI App: Linux motion and voice processes, STM32 sketch and web pages |
 | [cloud/](cloud/README.md) | /IOTCONNECT device template, provisioning scripts and the AWS-hosted control dashboard |
-| [tools/](tools/), [tests/](tests/), [docs/](docs/) | Packaging and setup tools, tests and reference documents |
+| [installer/](installer/) | Builds the install ZIP |
+| [tools/](tools/), [tests/](tests/), [docs/](docs/) | Setup tools, tests and reference documents |
 
 The printable parts, carrier board files, BOM and build guides are in Luwu Dynamics' [xgoduck_hardware](https://github.com/LuwuDynamics/xgoduck_hardware/tree/master) repository.
 To build a Duck from parts, start there, then return to step 1.
@@ -95,219 +96,37 @@ Connect the UNO Q to your computer with a USB data cable. In Arduino App Lab, ch
 
 In Arduino App Lab, click the Wi-Fi icon in the lower-right corner, open **Network Info**, and note the board’s IP address. Connect your computer and the board to the same local network for installation.
 
-Once you know the IP, you can give this prompt to an AI assistant with terminal access to check SSH.
+## 3. Install XGO Duck
 
-```text
-My board IP is [fill in]. Check whether my computer can reach the board over Wi-Fi SSH as arduino.
-After login, check the Debian version, CPU architecture, free disk space and Arduino App CLI.
-I will enter the password at the terminal prompt.
-```
-
-## 3. Import XGO Duck AI
-
-> **Want AI to handle the installation?** Complete steps 1–2, then use the [AI prompt for steps 3–4](#ai-assisted-install).
-
-> [!IMPORTANT]
-> Install the **App Lab source ZIP**. It is this repository's build and the only package here with /IOTCONNECT.
-> The full package and the `.ard` are Luwu Dynamics' builds, without /IOTCONNECT or this repository's other changes.
-
-| Package | When to use it | What it includes |
-| --- | --- | --- |
-| **App Lab source ZIP** · [ZIP][duck-zip] ([SHA-256][duck-zip-sha]) | **Default. Required for /IOTCONNECT** | About 30 MB. Import it in App Lab, then prepare the dependencies and build the STM32 sketch on the board, with internet access. |
-| Full package (Luwu Dynamics, no /IOTCONNECT) · [GitHub ZIP][duck-full] ([SHA-256][duck-full-sha]) · [ModelScope ZIP][duck-full-ms] ([SHA-256][duck-full-ms-sha]) | First installs of Luwu Dynamics' original App | About 470 MB. Includes the precompiled App, ARM64 Docker base image, board dependencies and STM32 upload tools. Once the package is on the board, installation can run over the local network. |
-| Precompiled .ard (Luwu Dynamics, no /IOTCONNECT) · [.ard][duck-ard] · [SHA-256][duck-ard-sha] | Updates of Luwu Dynamics' original App, or a first install on a board with the runtime environment ready | About 80 MB. Includes STM32 firmware and the built Python environment. Startup uploads the bundled firmware. The board may still need internet access for missing system packages, container images or upload tools. |
-
-For the full package, use ModelScope first on mainland China networks and GitHub first elsewhere. If the download fails, get both the ZIP and its SHA-256 file from the other source. For an older version, download the files from the matching [GitHub Release][duck-releases].
-
-### Full first-install ZIP
-
-Complete UNO Q initial setup and connect over Wi-Fi SSH to the official Debian 13 ARM64 image. Allow at least **2.5 GiB** of free space on the reference system. Verify the ZIP with its checksum, transfer it to UNO Q with SCP and extract it into a new directory on the board. If the servos are wired, support Duck and confirm torque is off. Stop any running Apps, then follow `INSTALL.txt` and run `bash install.sh` as `arduino`. The installer configures the 2 Mbps Bridge, enables autostart and launches the App. Continue with the checks in step 4. On the reference image, the board can install over the local network once it has the ZIP. Account binding and cloud voice need internet access.
-
-The full package installs the App and its dependencies without reflashing the OS. Its extraction directory is separate from the fixed App destination: `/var/lib/arduino-app-cli/releases/xgoduck-ai-0-3-6-unoq` for 0.3.6. If that destination exists, the installer reuses it only when `.xgoduck-full-install.sha256` exactly matches the SHA-256 of the bundled `.ard`. A separately installed `.ard`, or a repacked file with the same version, may not meet this condition. Keep a verified working installation, or handle its directory and data under an explicit reinstall request before proceeding. Do not fabricate a receipt or overwrite the directory. [Full-package instructions](docs/full-install.txt)
-
-To retain settings, first save this Duck's persistent data using the update procedure. After the full installer finishes, stop the new App and `xgoduck-ai-hardware.service`, restore the saved settings with their permissions and ownership, then start the hardware service and the new App before verification. [Migration and rollback notes](docs/deployment.md#updating-and-rollback)
-
-### Precompiled .ard
-
-The board needs **Arduino App CLI and daemon 0.14 or newer**. In App Lab 0.11 or newer, select **Create new App ＋ → Import or install App** and choose the `.ard`. If your desktop App Lab is older and the board supports `arduino-app-cli app install`, install it over Wi-Fi SSH. [Arduino App Lab installation guide](https://docs.arduino.cc/software/app-lab/apps/manage-apps)
-
-Transfer the `.ard` and `.ard.sha256` files to the same directory on the board. Run the commands as `arduino`, using the actual downloaded filenames.
+Connect to the board over Wi-Fi SSH, not USB, because the install restarts the board's USB connection:
 
 ```sh
-sha256sum -c xgoduck-ai-unoq.ard.sha256 && \
-  arduino-app-cli app install --yes xgoduck-ai-unoq.ard
+ssh arduino@<board-ip>
 ```
 
-Use the new App directory printed by the installer. For an update, migrate the settings for this Duck, then continue with step 4. If the board CLI or daemon is too old, update the board components or use the source ZIP below.
+Then download and run the installer on the board. It needs about 2.8 GB of free space.
 
-### App Lab source ZIP
-
-To build the ZIP yourself after changing the code, run `python3 tools/package-ai-app.py`, which writes `dist/xgoduck_ai.zip`.
-
-Download `xgoduck_ai.zip` and its `.sha256` from this repository and run `sha256sum -c xgoduck_ai.zip.sha256`. In App Lab, select **Apps → ＋ → Import App** or **Import or install App** in newer versions, then choose the ZIP. Locate the imported **XGO Duck AI** directory and leave the App stopped for step 4. [Illustrated import guide](https://www.xgorobot.com/duck-developer-guide/03-import-app.html)
-
-<img src="docs/images/applab-import.jpg" alt="Arduino App Lab's ZIP import dialog" width="760">
-
-## 4. Configure the board and start the App
-
-**Full first-install ZIP.** The installer handles configuration and startup. Continue with the checks below.
-
-**Precompiled .ard and source ZIP.** Use Wi-Fi SSH for the configuration below because USB detection can interrupt the computer’s USB/ADB connection.
-
-1. For an update, support Duck and unload the servos. Stop the old App and back up its directory and `data/`. With both Apps stopped, migrate this Duck’s persistent settings, including calibration, binding and service region. [Deployment notes](docs/deployment.md#updating-and-rollback)
-2. Make sure the other Apps are stopped and the board has internet access, then run the commands below as `arduino` from the actual new App directory. Use the installer output or the App CLI list to find the directory.
-
-   ```sh
-   bash tools/install-ai-support.sh && \
-     sudo bash tools/router-2m.sh && \
-     arduino-app-cli app start "$PWD"
-   ```
-
-   The first script sets up hardware support, the cockpit and autostart. The second sets the shared Router serial link to **2 Mbps**. Startup uploads the matching STM32 firmware. The source ZIP builds it on the board, and the `.ard` uses its bundled firmware. Once configured, you can also start the App with **Run** in App Lab.
-
-**Verify the installation.** Open `http://<board-ip>/` and `http://<board-ip>:9527/` and check the running version and default App. After dependency preparation and the first startup finish, keep servo torque off and reboot the board once. Reconnect over Wi-Fi SSH, wait for the web pages/API, and confirm that the default App starts automatically with the correct version. Check servo and IMU feedback for connected hardware and preserve existing calibration and settings. Record unwired or uncalibrated hardware as unfinished setup.
-
-A first installation may not have an account binding or a USB microphone and speaker yet, so **online voice is not a prerequisite for a successful installation**. Check `/api/voice/status` and the logs: record pending network, binding or audio setup, while still investigating process crashes and dependency errors. Require voice cloud connectivity and audio readiness only when the account is bound, audio hardware is connected and internet access is available. Continue with steps 5–8. An offline cold-boot test can follow once provisioning and the required setup are complete.
-
-<a name="ai-assisted-install"></a>
-
-### Let AI handle steps 3–4
-
-The source ZIP installation workflow has been tested with Codex, DeepSeek Harness and Cursor. Allow 30–60 minutes for a first source install, depending on download speed.
-
-Copy the prompt and fill in the **board IP, SSH username and password** for an assistant with terminal access. If you already use an SSH key, the assistant can sign in with it.
-
-```text
-Install, start and verify XGO Duck AI on my Arduino UNO Q.
-Board IP: [fill in]. SSH username: [fill in, usually arduino]. SSH password: [board's Linux login password].
-Installation: [first install / update / detect]. Version: [this repository's current build].
-Service region: [auto-detect or keep existing / China cn / International global].
-Path to any package I already downloaded: [optional].
-
-1. Sign in over Wi-Fi SSH. Use the password only for SSH or sudo and keep it out of files, shell history
-   and logs. Confirm UNO Q, official Debian 13 ARM64, free space, the arduino account (UID 1000), and
-   the App CLI and daemon versions. Use arduino-app-cli app list for installed Apps,
-   app details <App ID> for the actual path, app ps for running status, and
-   arduino-app-cli properties get default for the startup App.
-   Check command help on older CLIs. The target is the Avnet /IOTCONNECT build, whose ZIP is in item 2.
-   Luwu Dynamics' builds can report the same version, so identify an installed App by comparing the SHA-256 of
-   its python/cloud_process.py, python/controller.py and python/motion_access.py with the target build-manifest.json.
-   If an App is running, check the cockpit, /api/version and /api/status without changing its state.
-   If the requested version and build are running normally, report that installation was skipped and finish here.
-   If the target version is installed but unhealthy, inspect its App and service logs before deciding how to repair it.
-   For an installation, keep Wi-Fi SSH available. USB detection can interrupt USB/ADB.
-
-2. Use the source ZIP (item 6). It is the only build with /IOTCONNECT. Reuse a verified copy on my computer when available.
-   ZIP and checksum
-   https://github.com/avnet-iotconnect/iotc-arduino-uno-q-xgo-duck/raw/main/packages/xgoduck_ai.zip
-   https://github.com/avnet-iotconnect/iotc-arduino-uno-q-xgo-duck/raw/main/packages/xgoduck_ai.zip.sha256
-   Verify on my computer, transfer the files with SCP, and run sha256sum -c again on the board.
-   If a checksum fails, download a fresh copy and verify it. Check version.txt, and that python/cloud_process.py is present.
-   Use Luwu Dynamics' full ZIP (item 4) or .ard (item 5) only if I explicitly ask for the App without /IOTCONNECT.
-   https://github.com/LuwuDynamics/xgoduck_runtime_arduino/releases
-   If the candidate is older than the installed version, keep the existing installation and report the versions.
-
-3. If the servos are wired, have me support Duck and confirm torque is off. For an update, stop the old
-   App, record its path and the default App, and back up the old App and data/. Keep the old App for
-   rollback. Install a .ard or source ZIP into a separate directory. With both Apps stopped,
-   migrate this Duck's persistent IMU calibration, servo center records, identity, binding, region and
-   gamepad settings. Follow the legacy center migration in docs/ai-chat-en.md. Skip old .cache,
-   data/native/ and runtime sockets. Confirm that other Apps can stop and have stopped before running the
-   installer or configuring the shared Router. The full package starts automatically: follow item 4
-   to stop services before migrating data and handle any existing destination first. Use only one route in items 4–6.
-
-4. For the full ZIP, allow at least 2.5 GiB for a first install on the reference image. Extract on the board
-   into a new directory. Read INSTALL.txt and the fixed app_root in install.sh; the extraction directory
-   does not change that destination. If it exists, compare .xgoduck-full-install.sha256 with the exact
-   SHA-256 of the bundled .ard. Only a match permits stopping the App and rerunning the installer.
-   If the receipt is missing or differs, retain a verified working installation and report the conflict.
-   If I have explicitly requested a reinstall, save the data to retain, stop the related services and
-   handle the old directory first. Do not fabricate a receipt or overwrite the directory.
-   Run bash install.sh as arduino, using sudo when prompted. It uses bundled system packages, ARM64
-   images and upload tools, installs the App, sets the 2 Mbps Bridge and autostart, then launches it.
-   When upgrading or restoring saved settings, stop the new App, then run sudo systemctl stop xgoduck-ai-hardware.service.
-   Migrate the persistent settings from item 3 and check their content, permissions and ownership;
-   retain the new native files. Run sudo systemctl start xgoduck-ai-hardware.service, then
-   arduino-app-cli app start --no-prepare <new-directory>. The full package does not reflash the OS.
-   Complete migration and the region handling in item 7 before verification.
-   If this board image needs a component outside the bundle, identify it before trying to supply it.
-
-5. For a .ard, check arduino-app-cli version and arduino-app-cli app install --help. The CLI and daemon
-   need Release support (0.14+). Run arduino-app-cli app install --yes <verified-file.ard> over SSH.
-   App Lab 0.11+ can also install it via Import or install App. An older desktop App Lab can use the SSH
-   route when the board supports it. Find the actual path in the installer output or App list.
-   If install reports a dependency download failure or an existing release, check the path, version and
-   logs before retrying. Reuse the matching installed release and supply any missing Docker image or
-   STM32 upload tools. Use the bundled Python environment and firmware for normal startup. If the
-   firmware is missing or fails verification, follow “Precompiled UNO Q release” in docs/ai-chat-en.md.
-   If the board is too old and I want to use the .ard, check with me before updating board components.
-
-6. For the source ZIP, check arduino-app-cli app import --help. Run arduino-app-cli app import <ZIP>
-   if supported, or guide me through the App Lab import. Locate the imported directory.
-   Read sketch/sketch.yaml, provenance/toolchain.json and python/requirements.txt. Run arduino-cli core list
-   as arduino, install the core pinned in sketch/sketch.yaml if it is missing or differs, and verify it.
-   For 0.3.6, use arduino-cli core install arduino:zephyr@1.0.0. The sketch uses
-   Arduino_RouterBridge 0.4.3, Arduino_RPClite 0.3.1 and the Linux ARM64
-   arm-zephyr-eabi 1.0.1 toolchain. The upload also needs the matching core. If the toolchain download
-   fails, download the official archive from provenance/toolchain.json on my computer, verify its size
-   and SHA-256 and transfer it with SCP. From the App directory, run
-   python3 tools/prepare-ai-sketch.py --toolchain-archive <official-archive-on-board>.
-   For slow Python downloads in China, keep any existing custom index. If needed, run
-   python3 tools/configure-ai-python.py --index-url https://pypi.tuna.tsinghua.edu.cn/simple/
-   If board-side Python downloads remain slow, use a container on my computer matching the board's
-   container image, Linux ARM64 architecture and Python version. Download or build all wheels and
-   dependencies from python/requirements.txt, verify them, transfer them with SCP and install offline
-   in the App's Python environment. Check pinned versions and SDK imports before continuing. Do not
-   use native macOS wheels or write an installation-success marker before validation.
-   For failed core, Docker image or system package downloads, use the logs to identify the missing
-   dependency. Temporarily use my computer's existing proxy if needed and restore the original settings afterward.
-
-7. For automatic region selection, leave the region unset on a fresh install and keep the saved region
-   or custom endpoint on an update. If I select a region, set it in the cockpit after startup, or run
-   python3 tools/configure-ai.py --region cn or python3 tools/configure-ai.py --region global
-   before starting the .ard or source App.
-   For the .ard and source ZIP, keep internet access and use the actual new App directory after
-   migrating data. Run bash tools/install-ai-support.sh, then sudo bash tools/router-2m.sh, then
-   arduino-app-cli app start "$PWD". Continue after each command succeeds. Startup uploads the STM32
-   firmware. Reference versions from the full bundle are Router 0.11.0, App CLI 0.14.1, Arduino CLI
-   1.5.1 and ARM64 Python base image 0.13.1. Check the selected package and reuse compatible components.
-   Confirm Router ExecStart uses 2000000 and the default App points to the new directory.
-
-8. Keep the servos unloaded during verification. Check the cockpit, the port 9527 control page and
-   /api/version. After preparation and the first startup finish, run sudo systemctl reboot. Reconnect
-   over Wi-Fi SSH and wait for the web pages/API. Confirm a changed boot ID, automatic startup of the
-   default App and the correct version. After an upgrade, check the servo centers, IMU calibration,
-   device identity and any existing account binding against the old App.
-   Check Bridge in /api/status and servo/IMU feedback for connected hardware. Record unwired or
-   uncalibrated hardware as unfinished setup. Check /api/voice/status and logs. On an unbound first
-   install, with no USB audio, or without internet, do not require bound, cloud_connected and
-   audio_ready to all be true. Record the missing setup and still investigate crashes or dependency errors.
-   Require voice cloud connectivity and audio readiness when binding, audio hardware and internet
-   access are all available. Pending binding is not an installation failure. Keep internet available
-   for this normal reboot if it was available before; offline cold boot can be tested after setup. If ToF is attached,
-   poll /api/tof/status for state=ranging, fresh=true, increasing seq and valid_zones > 0.
-   If needed, compare against python /app/tools/read-tof.py --seconds 4 inside the App container.
-   If the connected ToF sensor is still undetected after the verification reboot, mark it as pending a retest.
-   Just tell me, “Turn Duck’s power switch off and back on once. After Duck starts, check /api/tof/status again.”
-   If voice reports a libopus.so.0 permission error, check the container user's access to the native
-   library and its parent directories. On failure, inspect App, Router and hardware service logs.
-   To roll back, stop the new App, follow docs/deployment.md to restore hardware support and the default
-   App from the old directory, then run the old version and keep the backup. Report the chosen package,
-   checksum, running version, path and checks.
-   Once installed, send me back to README steps 5–8: number the servos, assemble Duck, calibrate all
-   15 servo centers together (including ID 30), calibrate the IMU, then check Default pose, bind an
-   account and select an agent. Point me to the next unfinished step.
+```sh
+curl -fLO https://avnetpublicaccess.s3.us-east-1.amazonaws.com/xgoduck-iotconnect-1.0.0.zip
+python3 -m zipfile -e xgoduck-iotconnect-1.0.0.zip .
+bash xgoduck-iotconnect-1.0.0/install.sh
 ```
 
-[duck-releases]: https://github.com/LuwuDynamics/xgoduck_runtime_arduino/releases
-[duck-full-ms]: https://modelscope.cn/models/mingyangbj/xgo-duck-ai/resolve/master/xgoduck-ai-unoq-full.zip
-[duck-full-ms-sha]: https://modelscope.cn/models/mingyangbj/xgo-duck-ai/resolve/master/xgoduck-ai-unoq-full.zip.sha256
-[duck-full]: https://github.com/LuwuDynamics/xgoduck_runtime_arduino/releases/latest/download/xgoduck-ai-unoq-full.zip
-[duck-full-sha]: https://github.com/LuwuDynamics/xgoduck_runtime_arduino/releases/latest/download/xgoduck-ai-unoq-full.zip.sha256
-[duck-ard]: https://github.com/LuwuDynamics/xgoduck_runtime_arduino/releases/latest/download/xgoduck-ai-unoq.ard
-[duck-ard-sha]: https://github.com/LuwuDynamics/xgoduck_runtime_arduino/releases/latest/download/xgoduck-ai-unoq.ard.sha256
-[duck-zip]: https://github.com/avnet-iotconnect/iotc-arduino-uno-q-xgo-duck/raw/main/packages/xgoduck_ai.zip
-[duck-zip-sha]: https://github.com/avnet-iotconnect/iotc-arduino-uno-q-xgo-duck/raw/main/packages/xgoduck_ai.zip.sha256
+Enter the board's password when asked. The ZIP (466 MB) contains everything the board needs: the App with /IOTCONNECT,
+the STM32 firmware and all dependencies. The installer also sets Duck to start by itself at power-on.
+
+**Already have an XGO Duck App installed?** Run the same commands, and hold Duck up when the installer asks.
+Calibration, settings and the /IOTCONNECT certificate are kept. See [Updating and rollback](docs/deployment.md).
+
+## 4. Check the installation
+
+1. Open the address the installer prints, `http://<board-ip>:9527/`. The page shows a **Cloud control** panel.
+2. Run `sudo reboot` on the board, wait about two minutes, and check that the page opens again.
+
+Servo and IMU warnings are normal until Duck is assembled and calibrated. If something fails, see
+[Troubleshooting](docs/deployment.md#troubleshooting).
+
+Once the page opens after the reboot, you can delete the ZIP. Keep the extracted folder for [step 9](#9-connect-to-iotconnect).
 
 ## 5. Configure and number the servos
 

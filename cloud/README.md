@@ -28,7 +28,7 @@ on `DUCK_MOTION_PORT` (9531), the same one the voice child uses.
 | `python/motion_access.py` | Action queue shared by voice and cloud, with per-origin sessions (see below) |
 | `assets/cloud.js` | **Cloud control** panel on the local control page |
 | `cloud/templates/xgoduck-template.json` | Device template (code `xgoduck`) |
-| `cloud/tools/` | Certificate and configuration setup over SSH, from the PC (`setup-iotconnect.*`) and on the board (`board-iotconnect.sh`) |
+| `cloud/tools/` | Certificate and configuration setup on the board (`board-iotconnect.sh`, run by the installer's `iotconnect.sh`) or over SSH from a PC (`setup-iotconnect.*`) |
 | `cloud/dashboard/` | AWS Lambda + HTTP API dashboard. See [dashboard/README.md](dashboard/README.md) |
 | `tests/test_cloud.py` | Unit tests for all of the above. `tests/main_harness.py` checks the cloud child in the real App |
 
@@ -78,17 +78,13 @@ python3 -m venv .venv && .venv/bin/pip install -r python/requirements.txt fastap
 
 ## Deploying a Change to a Board
 
-Python and web changes need only an App restart. Build an App Lab source ZIP and import it as a new App:
+To build a new install ZIP, see [docs/deployment.md](../docs/deployment.md#building-the-install-zip).
 
-```bash
-python3 tools/package-ai-app.py
-```
-
-On a board already running a release, copy the changed files into the installed App instead, then restart it.
+Python and web changes need only an App restart, so during development copy the changed files into the installed App.
 Back up `data/` first, and support Duck before the restart.
 
 ```bash
-APP=/var/lib/arduino-app-cli/releases/xgoduck-ai-0-3-6-unoq
+APP=/var/lib/arduino-app-cli/releases/xgoduck-iotconnect-1-0-0
 rsync -av --exclude __pycache__ python/ arduino@<board-ip>:"$APP/python/"
 rsync -av assets/ arduino@<board-ip>:"$APP/assets/"
 ssh arduino@<board-ip> "arduino-app-cli app stop $APP && arduino-app-cli app start $APP"
