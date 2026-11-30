@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Avnet
 #
-# Connects this XGO Duck to /IOTCONNECT. Run on the board, after install.sh:
+# Connects this XGO-Duck to /IOTCONNECT. Run on the board, after install.sh:
 #
 #   bash iotconnect.sh cert MYUNIQUEID   create the device certificate and print it
 #   bash iotconnect.sh config [FILE]     install iotcDeviceConfig.json, from FILE or pasted

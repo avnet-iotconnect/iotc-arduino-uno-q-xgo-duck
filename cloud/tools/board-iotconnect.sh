@@ -17,7 +17,7 @@ STATUS_URL="http://127.0.0.1:9527/api/cloud/status"
 # The App is either a release under /var/lib/arduino-app-cli/releases or an App Lab import under ~/ArduinoApps.
 find_app_dir() {
     if [ -n "$1" ]; then
-        [ -f "$1/python/cloud_process.py" ] || { echo "$1 is not an XGO Duck App with /IOTCONNECT support." >&2; exit 1; }
+        [ -f "$1/python/cloud_process.py" ] || { echo "$1 is not an XGO-Duck App with /IOTCONNECT support." >&2; exit 1; }
         echo "$1"
         return
     fi
@@ -26,7 +26,7 @@ find_app_dir() {
         [ -f "$dir/python/cloud_process.py" ] && candidates+=("$dir")
     done
     if [ ${#candidates[@]} -eq 0 ]; then
-        echo "No XGO Duck App with /IOTCONNECT support is installed. Install or update the App first." >&2
+        echo "No XGO-Duck App with /IOTCONNECT support is installed. Install or update the App first." >&2
         exit 1
     fi
     if [ ${#candidates[@]} -gt 1 ]; then
@@ -38,7 +38,7 @@ find_app_dir() {
                 return
             fi
         done
-        echo "Several XGO Duck Apps are installed. Pass the App folder with --app-dir:" >&2
+        echo "Several XGO-Duck Apps are installed. Pass the App folder with --app-dir:" >&2
         printf '  %s\n' "${candidates[@]}" >&2
         exit 1
     fi

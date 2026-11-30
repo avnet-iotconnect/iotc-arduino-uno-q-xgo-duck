@@ -122,7 +122,7 @@ if [ -S "/run/user/$arduino_uid/bus" ]; then
     runuser -u arduino -- env XDG_RUNTIME_DIR="/run/user/$arduino_uid" systemctl --user disable --now duck-device-test.service 2>/dev/null || true
 fi
 bash "$app_root/tools/install-mobile-web.sh"
-echo 'Support and default App installed. On next boot XGO Duck AI starts automatically.'
+echo 'Support and default App installed. On next boot XGO-Duck AI starts automatically.'
 echo 'Mobile cockpit is available at http://<board-ip>/ on port 80.'
 echo 'USB startup detection keeps Host for a camera or audio device. Use the cockpit over Wi-Fi to switch manually.'
 if [ -f "$app_root/release.yaml" ]; then

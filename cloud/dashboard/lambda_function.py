@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Avnet
 # -----------------------------------------------------------------------------
-# XGO Duck dashboard - API Lambda.
+# XGO-Duck dashboard - API Lambda.
 #
 # Same shape as the iotc-arduino-ventuno-q-rover and iotc-mchp-dspic33ck-lvmcb
 # dashboards: one Lambda behind an

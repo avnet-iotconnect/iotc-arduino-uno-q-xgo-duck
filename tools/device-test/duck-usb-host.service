@@ -1,5 +1,5 @@
 [Unit]
-Description=XGO Duck USB Host mode
+Description=XGO-Duck USB Host mode
 Wants=sys-kernel-debug.mount
 After=sys-kernel-debug.mount usb-gadget.target
 StartLimitIntervalSec=0

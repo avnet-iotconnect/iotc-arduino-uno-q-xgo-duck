@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the "hold it like this" picture of every servo ID (assets/cal-<ID>-pose.svg) from the XGO Duck URDF.
+"""Render the "hold it like this" picture of every servo ID (assets/cal-<ID>-pose.svg) from the XGO-Duck URDF.
 
 The calibration page shows these next to its "Set center" buttons. The robot is drawn from CAD meshes at the
 URDF zero pose (every link vertical or horizontal). Check the pictured pose against the assembly guide and hardware;

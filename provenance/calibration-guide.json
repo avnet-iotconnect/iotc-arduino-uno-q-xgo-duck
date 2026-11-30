@@ -79,8 +79,8 @@
     34
   ],
   "sha256": {
-    "assets/calibrate.html": "1afa371b9711fe28fe7e4c698da557ae8f438c99d0ef5f5d6f968b2ed4b3e4dd",
-    "assets/calibrate.js": "37e9ba5d5b1c8f214ac025310c899073ab76bfe21059ac0d08a3bce1c4a1e4b1",
+    "assets/calibrate.html": "f5c95bae5956c748da6af2699ecbdaf9acc087a56814d587634f4c8f21e65df8",
+    "assets/calibrate.js": "ad789da00d599109e8b17c46ef0a47cc6c2a58e3997f0afad6163a01d0407b20",
     "assets/calibrate.css": "c07b331280520102e5ad03d2e2f0c7db4944380e3363575c908f82174810b9b9",
     "assets/imu-calibration-pose.png": "eb0415f86555cab9fb6f70d017b55aff6ad9dc6ec8e81775bac0a20177ff1da5",
     "assets/calibrate-joints.json": "78059f090b2f869203306a264dc8aef5242c71e4cbacf3a3c1acb929e1730989",
@@ -89,7 +89,7 @@
     "assets/cal-photo-12.jpg": "3864aab2e85a8084460ef51b50ddf4b3457beae583731ad7bd81ff943c296c4a",
     "assets/cal-photo-22.jpg": "e1900387f13203f9d8dbbd84d7ff85068405b75749ef6e51f05c4e15bc97f180",
     "assets/cal-default-pose.jpg": "7838aefc056fc6ab849ed8ae29ebc46f69a3b2a319a2f664c061508f098c4429",
-    "tools/make-calibration-art.py": "7592e6173a299a7d59af00e3c77ec90da35adfad02fd17650469bb55cba18056",
+    "tools/make-calibration-art.py": "c35b00ca8d5b36cc44bc25c4e3b38149800304bb2b06b62347fea0b555d15eca",
     "tools/make-calibration-photos.py": "66923de6baae9411a752299c2f02594fd21d61f350feb5415b335c39fa701336",
     "assets/cal-10-pose.svg": "da0c61d1d83105869690a593fc9526936263cb0254a61e7f03c1e33f64523bce",
     "assets/cal-11-pose.svg": "455a2ec52f0e8d3ed97d8147ad06a80d009e117bd5617c8000611a120f9221c3",

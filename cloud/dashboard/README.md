@@ -1,8 +1,8 @@
-# XGO Duck Dashboard
+# XGO-Duck Dashboard
 
 <img src="../../docs/images/iotconnect-dashboard.png" width="700"/>
 
-A web dashboard for driving an XGO Duck through /IOTCONNECT and watching its telemetry.
+A web dashboard for driving an XGO-Duck through /IOTCONNECT and watching its telemetry.
 
 It has the same architecture as the
 [iotc-arduino-ventuno-q-rover](https://github.com/avnet-iotconnect/iotc-arduino-ventuno-q-rover) dashboard.

@@ -1,13 +1,13 @@
 # Installing, Updating and Building
 
-To install XGO Duck, follow [step 3 of the README](../README.md#3-install-xgo-duck).
+To install XGO-Duck, follow [step 3 of the README](../README.md#3-install-xgo-duck).
 
 ## Updating and Rollback
 
 Run the new version's installer the same way as a first install. It stops the running App, and copies the calibration,
 settings, account binding and /IOTCONNECT certificate from the old one. The old App and its data stay in place.
 
-If several XGO Duck Apps are installed and none is the default App, the installer lists them and stops. Run it again with
+If several XGO-Duck Apps are installed and none is the default App, the installer lists them and stops. Run it again with
 `--from <app-folder>` for the one whose calibration belongs to this Duck, or `--fresh` to start without any.
 
 To roll back, hold Duck up, stop the new App, and set up the old one from its folder. This needs internet access:

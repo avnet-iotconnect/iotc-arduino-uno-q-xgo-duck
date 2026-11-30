@@ -11,7 +11,7 @@ def write_units(root, identity, system=Path('/etc/systemd/system')):
     identity_bytes(identity)
     system = Path(system)
     unit = f'''[Unit]
-Description=XGO Duck AI USB, gamepad and BluFi support
+Description=XGO-Duck AI USB, gamepad and BluFi support
 After=bluetooth.service NetworkManager.service adbd.service sys-kernel-config.mount xgoduck-ai-usb-startup.service
 Wants=bluetooth.service NetworkManager.service sys-kernel-config.mount xgoduck-ai-usb-startup.service
 
@@ -36,7 +36,7 @@ WantedBy=multi-user.target
     system.mkdir(parents=True, exist_ok=True)
     (system / 'xgoduck-ai-hardware.service').write_text(unit)
     (system / 'xgoduck-ai-usb-startup.service').write_text('''[Unit]
-Description=Detect XGO Duck USB audio and video before the App container
+Description=Detect XGO-Duck USB audio and video before the App container
 After=adbd.service sys-kernel-config.mount sys-kernel-debug.mount
 Wants=sys-kernel-config.mount sys-kernel-debug.mount
 Before=xgoduck-ai-hardware.service arduino-app-cli.service

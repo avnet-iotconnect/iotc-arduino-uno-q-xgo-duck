@@ -1,6 +1,6 @@
 # USB Camera and Audio Pages
 
-The **XGO Duck AI** App has the audio and video interfaces built into its chat process. At installation and boot, USB Host is turned on before the App container is created. It stays on if a camera or USB audio device is detected, and otherwise switches back to Device. The separate `duck-device-test.service` and manual Host switch below are for the original Duck App. [AI App installation](ai-chat-en.md)
+The **XGO-Duck AI** App has the audio and video interfaces built into its chat process. At installation and boot, USB Host is turned on before the App container is created. It stays on if a camera or USB audio device is detected, and otherwise switches back to Device. The separate `duck-device-test.service` and manual Host switch below are for the original Duck App. [AI App installation](ai-chat-en.md)
 
 Duck's main control page (port 9527) has a USB camera panel. Turning it on shows a continuous MJPEG stream and lets you save JPEG photos. The camera is requested at 640×480 / 30 fps. The web preview sends the newest image at up to 15 frames per second, and photos use the full original JPEG frame. The cockpit shows the preview limit, and the diagnostics page shows the measured camera capture rate. The page disconnects its preview in the background, and the camera is released after 20 seconds with no viewers.
 

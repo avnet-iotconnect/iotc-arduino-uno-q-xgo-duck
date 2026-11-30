@@ -8,7 +8,7 @@ Open `http://<board-ip>:9527/calibrate.html` to use unified calibration.
 
 Servo centers stay saved in the servos. If a write fails, some settings may already have changed. Keep the calibration pose, check the error message, and retry unified calibration. Leaving or hiding the page ends the test and releases torque. A disconnected default-pose test expires after two seconds.
 
-Use the **Single-servo installation check** under **Servo setup** to verify individual joint locations. The reference photos come from the XGO Duck master branch; see [calibration-guide.json](../provenance/calibration-guide.json).
+Use the **Single-servo installation check** under **Servo setup** to verify individual joint locations. The reference photos come from the XGO-Duck master branch; see [calibration-guide.json](../provenance/calibration-guide.json).
 
 ## Local Verification
 

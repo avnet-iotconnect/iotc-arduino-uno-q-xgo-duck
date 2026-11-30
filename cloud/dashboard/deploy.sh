@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys the XGO Duck dashboard (see README.md) into your own AWS account:
+# Deploys the XGO-Duck dashboard (see README.md) into your own AWS account:
 # an IAM role, a Lambda function, and an HTTP API in front of it. Safe to
 # re-run - each step checks whether its resource already exists and updates
 # it instead of failing.

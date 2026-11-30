@@ -1,6 +1,6 @@
 # /IOTCONNECT Cloud Control — Developer Notes
 
-This covers how XGO Duck's /IOTCONNECT support is built and how to change it.
+This covers how XGO-Duck's /IOTCONNECT support is built and how to change it.
 To set up a duck, follow [docs/iotconnect.md](../docs/iotconnect.md) instead.
 
 ## Architecture

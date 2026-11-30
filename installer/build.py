@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Avnet
-"""Build the XGO Duck /IOTCONNECT install ZIP on a PC. No UNO Q is needed.
+"""Build the XGO-Duck /IOTCONNECT install ZIP on a PC. No UNO Q is needed.
 
 Starts from Luwu Dynamics' 0.3.6 offline bundle and keeps its Docker image, Debian packages, upload tools and
 compiled STM32 firmware. The App source is replaced with this repository's, and the /IOTCONNECT SDK is added to the
@@ -144,7 +144,8 @@ def build_ard(base_ard, output, wheels):
 
         requirements = (ROOT / 'python/requirements.txt').read_bytes()
         release = read('release.yaml').decode().replace('release_label: 0.3.6\n', f'release_label: {VERSION}\n')
-        if f'release_label: {VERSION}\n' not in release:
+        release = release.replace('name: XGO Duck AI\n', 'name: XGO-Duck AI\n')
+        if f'release_label: {VERSION}\n' not in release or 'name: XGO-Duck AI\n' not in release:
             raise ValueError('Unexpected release.yaml in the base bundle.')
         replaced = {'release.yaml': release.encode(), 'prebuild/installed_requirements.txt': requirements}
 
@@ -182,7 +183,7 @@ def build_ard(base_ard, output, wheels):
             add(f'src/{name}', content, 0o755 if path.stat().st_mode & 0o100 else 0o644)
         add(f'src/{MANIFEST.as_posix()}', firmware_json)
         add('src/build-manifest.json', (json.dumps(dict(
-            app='XGO Duck AI', version=(ROOT / 'version.txt').read_text().strip(), installer_version=VERSION,
+            app='XGO-Duck AI', version=(ROOT / 'version.txt').read_text().strip(), installer_version=VERSION,
             source_commit=git('rev-parse', 'HEAD'), local_changes=bool(git('status', '--porcelain')),
             base_bundle_sha256=BASE_SHA256, sha256=hashes), indent=2) + '\n').encode())
 

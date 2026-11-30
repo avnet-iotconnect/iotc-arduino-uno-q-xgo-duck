@@ -46,7 +46,7 @@ class ReleaseTest(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        write(self.root, 'app.yaml', b'name: XGO Duck AI\n')
+        write(self.root, 'app.yaml', b'name: XGO-Duck AI\n')
         write(self.root, 'release.yaml', b'target: unoq\n')
         write(self.root, 'version.txt', b'0.3.5\n')
         write(self.root, 'sketch/sketch.ino', b'void setup() {}\n')

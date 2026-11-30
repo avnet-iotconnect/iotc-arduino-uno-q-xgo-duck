@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Avnet
 # Authors: Zackary Andraka <zackary.andraka@avnet.com> et al.
 #
-# Connects an XGO Duck to /IOTCONNECT over SSH, from Linux or macOS. See docs/iotconnect.md.
+# Connects an XGO-Duck to /IOTCONNECT over SSH, from Linux or macOS. See docs/iotconnect.md.
 #
 #   setup-iotconnect.sh cert --duid MYUNIQUEID [--board HOST] [--user USER] [--app-dir DIR]
 #   setup-iotconnect.sh install --config iotcDeviceConfig.json [--board HOST] [--user USER] [--app-dir DIR]

@@ -116,7 +116,7 @@
   "binding_prompt": {
     "source": "Alibaba Cloud Model Studio speech synthesis.",
     "model": "qwen-audio-3.1-tts-flash",
-    "voice": "XGO Duck custom voice",
+    "voice": "XGO-Duck custom voice",
     "format": "16 kHz mono PCM16",
     "address_parts": {
       "asset": "python/assets/bind-ip-parts.zip",

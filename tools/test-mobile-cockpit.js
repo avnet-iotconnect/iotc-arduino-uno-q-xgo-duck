@@ -782,10 +782,10 @@ const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
     await standaloneGamepad.route('http://duck-mobile.test:9527/**',mockCockpit);
     await standaloneGamepad.goto('http://duck-mobile.test:9527/gamepad.html');
     await standaloneGamepad.getByRole('heading',{name:'Bluetooth controllers',exact:true}).waitFor();
-    assert.equal(await standaloneGamepad.title(),'Gamepad · XGO Duck');
+    assert.equal(await standaloneGamepad.title(),'Gamepad · XGO-Duck');
     await standaloneGamepad.locator('#language').click();
     await standaloneGamepad.getByRole('heading',{name:'蓝牙手柄',exact:true}).waitFor();
-    assert.equal(await standaloneGamepad.title(),'手柄 · XGO Duck');
+    assert.equal(await standaloneGamepad.title(),'手柄 · XGO-Duck');
     await standaloneGamepad.close();
 
     assert.deepEqual(errors,[]);

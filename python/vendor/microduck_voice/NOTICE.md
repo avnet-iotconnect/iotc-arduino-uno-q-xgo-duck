@@ -12,7 +12,7 @@ The upstream authors credit apirrone/microduck_sounds as the original Python
 recipe design. This adaptation translates the licensed Rust source; it does
 not redistribute that separate Python repository.
 
-Modifications for XGO Duck: NumPy DSP and PCG64 RNG (so rendered samples differ
+Modifications for XGO-Duck: NumPy DSP and PCG64 RNG (so rendered samples differ
 from upstream), one bounded joy call instead of held-trigger loops, edge fades,
 band-limited PCM resampling, gain headroom, and playback through the existing
 chat codec. No upstream robot daemon, hardware driver, or parrot experiment is

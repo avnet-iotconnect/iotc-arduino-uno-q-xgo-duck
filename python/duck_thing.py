@@ -11,7 +11,7 @@ MCP_MAX_LINEAR_SPEED = .15
 
 class DuckThing(Thing):
     def __init__(self, port, token, settings=None, session=None, clock=time.monotonic, sound_player=None):
-        super().__init__('Duck', 'XGO Duck 双足机器鸭：站立、坐下、行走、滚轮、转向、左右踢球、头部、嘴部、抓取和翻滚')
+        super().__init__('Duck', 'XGO-Duck 双足机器鸭：站立、坐下、行走、滚轮、转向、左右踢球、头部、嘴部、抓取和翻滚')
         self.port, self.token = port, token
         self.session = session
         self.clock = clock

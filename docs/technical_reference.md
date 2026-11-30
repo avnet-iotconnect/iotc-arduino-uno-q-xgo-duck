@@ -1,8 +1,8 @@
-# XGO Duck runtime: technical reference
+# XGO-Duck runtime: technical reference
 
 This page describes motion pinned to upstream master [`b401d85`](https://github.com/LuwuDynamics/xgoduck_runtime_arduino/commit/b401d85d20bb5bfd0237242a8a5ab6847fc962a2) (2026-10-31), with the existing AI/gamepad/calibration/ToF adapters. Historical PAUSE and software-center behavior does not apply. For first build and calibration, start with [README.md](../README.md).
 
-This project runs walking, get-up, and pick policies on an XGODuck built around the Arduino Uno Q.
+This project runs walking, get-up, and pick policies on an XGO-Duck built around the Arduino Uno Q.
 
 It is based on [Microduck](https://github.com/pollen-robotics/microduck) by [Pollen Robotics](https://pollen-robotics.com/microduck/).
 

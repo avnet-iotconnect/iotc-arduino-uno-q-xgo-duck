@@ -1,6 +1,6 @@
 # /IOTCONNECT Cloud Control
 
-XGO Duck connects to [Avnet /IOTCONNECT](https://www.iotconnect.io/) with the
+XGO-Duck connects to [Avnet /IOTCONNECT](https://www.iotconnect.io/) with the
 [/IOTCONNECT Python Lite SDK](https://github.com/avnet-iotconnect/iotc-python-lite-sdk).
 It takes motion commands from a web dashboard hosted on AWS (or the /IOTCONNECT console) and publishes its status
 every 5 seconds.
@@ -9,7 +9,7 @@ The Bluetooth gamepad, the browser cockpit and voice chat keep working.
 When the gamepad or cockpit is driving, cloud motion commands are refused until it lets go.
 **Stop** and **Torque off** from the cloud always work.
 
-<img src="images/iotconnect-dashboard.png" alt="XGO Duck /IOTCONNECT dashboard" width="800">
+<img src="images/iotconnect-dashboard.png" alt="XGO-Duck /IOTCONNECT dashboard" width="800">
 
 ## Table of Contents
 
@@ -27,7 +27,7 @@ When the gamepad or cockpit is driving, cloud motion commands are refused until 
 
 ## 1. Prerequisites
 
-1. An XGO Duck that finished steps 1–7 of the [main README](../README.md).
+1. An XGO-Duck that finished steps 1–7 of the [main README](../README.md).
    Its local control page at `http://<board-ip>:9527/` shows a **Cloud control** panel.
 2. Internet access for the board
 3. A PC on the same network as the board, with `ssh` (built into Linux, macOS and Windows 10/11)

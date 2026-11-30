@@ -19,7 +19,7 @@ class PackageTest(unittest.TestCase):
             root = Path(directory)
             for folder in ('python', 'assets', 'data/voice-state', '.venv', 'python/__pycache__', 'tools/offline'):
                 (root / folder).mkdir(parents=True, exist_ok=True)
-            (root / 'app.yaml').write_text('name: XGO Duck AI\n')
+            (root / 'app.yaml').write_text('name: XGO-Duck AI\n')
             (root / 'version.txt').write_text('0.1.0')
             (root / 'uv.toml').write_text('PRIVATE LOCAL PACKAGE INDEX')
             (root / '.uv.toml.before-xgoduck').write_text('PRIVATE PREVIOUS PACKAGE INDEX')

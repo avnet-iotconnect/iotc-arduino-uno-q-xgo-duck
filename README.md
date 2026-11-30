@@ -1,6 +1,6 @@
-# LuwuDynamics X-GO Duck Robot Powered by Arduino Uno Q and /IOTCONNECT
+# LuwuDynamics XGO-Duck Robot Powered by Arduino Uno Q and /IOTCONNECT
 
-[XGO Duck Wiki](https://wiki.xgorobot.com/kb/the-xgo-series-robot/models/duck) · [FAQ](https://wiki.xgorobot.com/kb/the-xgo-series-robot/duck-troubleshooting?model=duck) · [Changelog](docs/CHANGELOG.md)
+[XGO-Duck Wiki](https://wiki.xgorobot.com/kb/the-xgo-series-robot/models/duck) · [FAQ](https://wiki.xgorobot.com/kb/the-xgo-series-robot/duck-troubleshooting?model=duck) · [Changelog](docs/CHANGELOG.md)
 
 <div align="center">
 
@@ -21,17 +21,17 @@
   </tr>
 </table>
 
-XGO Duck's core robotics hardware and software are designed by **[Luwu Dynamics](https://github.com/LuwuDynamics)**,
+XGO-Duck's core robotics hardware and software are designed by **[Luwu Dynamics](https://github.com/LuwuDynamics)**,
 in the [xgoduck_hardware](https://github.com/LuwuDynamics/xgoduck_hardware/tree/master) and
 [xgoduck_runtime_arduino](https://github.com/LuwuDynamics/xgoduck_runtime_arduino) repositories.
 This demo builds on their work and adds [Avnet /IOTCONNECT](https://www.iotconnect.io/) telemetry, cloud commands and
 a web dashboard.
 
-The robot kit is sold by Luwu Dynamics: **[buy the XGO Duck electronics kit with audio/video](https://shop.xgorobot.com/products/xgo-duck-biped-robot-electronics-kit-with-audio-video-arduino-uno-q-not-included#xgo-duck-template--28091914223867__xgo_duck_editable_H3YmfW-build)**.
+The robot kit is sold by Luwu Dynamics: **[buy the XGO-Duck electronics kit with audio/video](https://shop.xgorobot.com/products/xgo-duck-biped-robot-electronics-kit-with-audio-video-arduino-uno-q-not-included#xgo-duck-template--28091914223867__xgo_duck_editable_H3YmfW-build)**.
 The Arduino UNO Q is not included in the kit.
 
 > [!NOTE]
-> XGO Duck's recently added audio/video (A/V) features (the microphones, speakers and camera) are not part of this
+> XGO-Duck's recently added audio/video (A/V) features (the microphones, speakers and camera) are not part of this
 > version of the demo. The code contains early, untested A/V features, which will be more fully developed in the near
 > future. They are not part of the /IOTCONNECT dashboard, which is the primary way to control this demo.
 >
@@ -39,7 +39,7 @@ The Arduino UNO Q is not included in the kit.
 > That updated version works with this code, but its A/V features won't be fully live yet.
 >
 > The /IOTCONNECT team is currently upgrading this demo to the A/V kit. This repository will be updated with those
-> features afterwards, so your XGO Duck can receive them as a software upgrade in the near future.
+> features afterwards, so your XGO-Duck can receive them as a software upgrade in the near future.
 
 ## Powered by the Arduino UNO Q
 
@@ -79,7 +79,7 @@ The first seven steps follow the official developer guide, with this repository�
 
 | Path | Contents |
 | --- | --- |
-| `app.yaml`, [python/](python/), [sketch/](sketch/), [assets/](assets/) | The XGO Duck AI App: Linux motion and voice processes, STM32 sketch and web pages |
+| `app.yaml`, [python/](python/), [sketch/](sketch/), [assets/](assets/) | The XGO-Duck AI App: Linux motion and voice processes, STM32 sketch and web pages |
 | [cloud/](cloud/README.md) | /IOTCONNECT device template, provisioning scripts and the AWS-hosted control dashboard |
 | [installer/](installer/) | Builds the install ZIP |
 | [tools/](tools/), [tests/](tests/), [docs/](docs/) | Setup tools, tests and reference documents |
@@ -96,7 +96,7 @@ Connect the UNO Q to your computer with a USB data cable. In Arduino App Lab, ch
 
 In Arduino App Lab, click the Wi-Fi icon in the lower-right corner, open **Network Info**, and note the board’s IP address. Connect your computer and the board to the same local network for installation.
 
-## 3. Install XGO Duck
+## 3. Install XGO-Duck
 
 Connect to the board over Wi-Fi SSH, not USB, because the install restarts the board's USB connection:
 
@@ -115,7 +115,7 @@ bash xgoduck-iotconnect-1.0.0/install.sh
 Enter the board's password when asked. The ZIP (466 MB) contains everything the board needs: the App with /IOTCONNECT,
 the STM32 firmware and all dependencies. The installer also sets Duck to start by itself at power-on.
 
-**Already have an XGO Duck App installed?** Run the same commands, and hold Duck up when the installer asks.
+**Already have an XGO-Duck App installed?** Run the same commands, and hold Duck up when the installer asks.
 Calibration, settings and the /IOTCONNECT certificate are kept. See [Updating and rollback](docs/deployment.md).
 
 ## 4. Check the installation
@@ -132,7 +132,7 @@ Once the page opens after the reboot, you can delete the ZIP. Keep the extracted
 
 [Follow the official guide to configure and number the servos](https://www.xgorobot.com/duck-developer-guide/05-servo-setup.html)
 
-## 6. Assemble XGO Duck
+## 6. Assemble XGO-Duck
 
 [Follow the official illustrated assembly guide](https://www.xgorobot.com/duck-developer-guide/06-assembly.html)
 
@@ -231,12 +231,12 @@ Follow [docs/iotconnect.md](docs/iotconnect.md) to create the device, install it
 
 ## Resources
 
-- Luwu Dynamics, designers of XGO Duck's core robotics hardware and software:
-  - [XGO Duck electronics kit with audio/video](https://shop.xgorobot.com/products/xgo-duck-biped-robot-electronics-kit-with-audio-video-arduino-uno-q-not-included#xgo-duck-template--28091914223867__xgo_duck_editable_H3YmfW-build), to purchase (Arduino UNO Q not included)
+- Luwu Dynamics, designers of XGO-Duck's core robotics hardware and software:
+  - [XGO-Duck electronics kit with audio/video](https://shop.xgorobot.com/products/xgo-duck-biped-robot-electronics-kit-with-audio-video-arduino-uno-q-not-included#xgo-duck-template--28091914223867__xgo_duck_editable_H3YmfW-build), to purchase (Arduino UNO Q not included)
   - [xgoduck_hardware](https://github.com/LuwuDynamics/xgoduck_hardware/tree/master), the printable parts, carrier board files, BOM and build guides
   - [xgoduck_runtime_arduino](https://github.com/LuwuDynamics/xgoduck_runtime_arduino), the robot software this demo is built on
   - [xgoduck_rl](https://github.com/LuwuDynamics/xgoduck_rl), the motion policy training code
-- [Microduck](https://github.com/pollen-robotics/microduck) by Pollen Robotics, the project XGO Duck is based on
+- [Microduck](https://github.com/pollen-robotics/microduck) by Pollen Robotics, the project XGO-Duck is based on
 - [Arduino UNO Q](https://docs.arduino.cc/hardware/uno-q/) and [Arduino App Lab](https://docs.arduino.cc/software/app-lab/)
 - [/IOTCONNECT Python Lite SDK](https://github.com/avnet-iotconnect/iotc-python-lite-sdk)
 - [docs/iotconnect.md](docs/iotconnect.md), the /IOTCONNECT setup, commands and telemetry

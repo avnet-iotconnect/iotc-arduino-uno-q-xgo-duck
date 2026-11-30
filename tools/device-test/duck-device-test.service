@@ -1,5 +1,5 @@
 [Unit]
-Description=XGO Duck USB camera and audio test page
+Description=XGO-Duck USB camera and audio test page
 After=network.target
 
 [Service]

@@ -1,6 +1,6 @@
 window.DuckPageStrings = {
   en: {
-    gamepadPageTitle: 'Gamepad · XGO Duck',
+    gamepadPageTitle: 'Gamepad · XGO-Duck',
     gamepadCalibration: 'Calibration',
     gamepadAudio: 'Audio',
     gamepadConnecting: 'Connecting…',
@@ -107,7 +107,7 @@ window.DuckPageStrings = {
     gamepadRequestFailed: 'Gamepad operation failed. Check the controller connection and try again.'
   },
   zh: {
-    gamepadPageTitle: '手柄 · XGO Duck',
+    gamepadPageTitle: '手柄 · XGO-Duck',
     gamepadCalibration: '标定',
     gamepadAudio: '音频',
     gamepadConnecting: '正在连接…',

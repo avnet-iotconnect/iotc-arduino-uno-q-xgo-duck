@@ -30,7 +30,7 @@ def selected(root):
 
 def package(output, root=ROOT, toolchain_archive=None):
     files = selected(root)
-    manifest = dict(app='XGO Duck AI', version=(root / 'version.txt').read_text().strip(),
+    manifest = dict(app='XGO-Duck AI', version=(root / 'version.txt').read_text().strip(),
         source_commit=subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip(),
         source_branch=subprocess.check_output(['git', '-C', str(root), 'branch', '--show-current'], text=True).strip(),
         local_changes=bool(subprocess.check_output(['git', '-C', str(root), 'status', '--porcelain'], text=True)),

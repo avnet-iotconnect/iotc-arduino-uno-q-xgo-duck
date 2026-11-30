@@ -1,5 +1,5 @@
 # Adapted from Microduck deployment processing (Pollen Robotics).
-# Modified for XGO Duck joint mapping, policies, filtering and MCU sample timing.
+# Modified for XGO-Duck joint mapping, policies, filtering and MCU sample timing.
 # Upstream portions: Apache-2.0; see THIRD_PARTY_NOTICES.md and LICENSES/.
 """Policy/filter math synchronized with rl/raspi_deploy infer.py and duck.py."""
 from __future__ import annotations

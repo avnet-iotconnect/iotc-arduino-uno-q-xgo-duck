@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Avnet
 #
-# Installs XGO Duck with /IOTCONNECT on an Arduino UNO Q, or upgrades an existing XGO Duck App.
-# Based on Luwu Dynamics' XGO Duck 0.3.6 offline installer. Run on the board as arduino:
+# Installs XGO-Duck with /IOTCONNECT on an Arduino UNO Q, or upgrades an existing XGO-Duck App.
+# Based on Luwu Dynamics' XGO-Duck 0.3.6 offline installer. Run on the board as arduino:
 #
 #   bash install.sh [--yes] [--from OLD_APP_DIR | --fresh]
 #
@@ -137,7 +137,7 @@ if (("${#required_cli[@]}")); then
     stop_apps
 fi
 
-echo '[4/6] Installing XGO Duck'
+echo '[4/6] Installing XGO-Duck'
 if image_installed; then
     echo "Reusing $image."
 else
@@ -162,7 +162,7 @@ find_old_app() {
         fi
     done
     if [ ${#found[@]} -gt 1 ]; then
-        echo 'Several XGO Duck Apps are installed, and none is the default:' >&2
+        echo 'Several XGO-Duck Apps are installed, and none is the default:' >&2
         printf '  %s\n' "${found[@]}" >&2
         echo 'Run again with --from and the App whose calibration to keep, or with --fresh.' >&2
         return 1
@@ -198,7 +198,7 @@ else
         sudo -n tar -C "$old/data" --exclude=./native --exclude=./native.new -cf - . |
             sudo -n tar -C "$app_root/data" -xpf -
     else
-        echo 'No earlier XGO Duck settings to copy.'
+        echo 'No earlier XGO-Duck settings to copy.'
     fi
     printf '%s\n' "$release_sha" > "$receipt"
 fi
@@ -222,7 +222,7 @@ stop_apps
 sudo -n env "${apt_env[@]}" bash "$app_root/tools/install-ai-support.sh"
 sudo -n bash "$app_root/tools/router-2m.sh"
 
-echo '[6/6] Starting XGO Duck'
+echo '[6/6] Starting XGO-Duck'
 arduino-app-cli app start --no-prepare "$app_root"
 up=0
 for _ in $(seq 60); do
@@ -232,11 +232,11 @@ for _ in $(seq 60); do
     fi
     sleep 3
 done
-[ "$up" = 1 ] || die "XGO Duck is installed but not answering on port 9527. See: arduino-app-cli app logs $app_root"
+[ "$up" = 1 ] || die "XGO-Duck is installed but not answering on port 9527. See: arduino-app-cli app logs $app_root"
 
 ip=$(ip -4 -o addr show wlan0 2>/dev/null | awk '{sub("/.*", "", $4); print $4; exit}' || true)
 echo
-echo 'XGO Duck with /IOTCONNECT is installed and running. It starts by itself at power-on.'
+echo 'XGO-Duck with /IOTCONNECT is installed and running. It starts by itself at power-on.'
 echo "  Control page:    http://${ip:-<board-ip>}:9527/"
 echo "  Cockpit:         http://${ip:-<board-ip>}/"
 echo "  Next step:       bash $bundle/iotconnect.sh cert MYUNIQUEID"

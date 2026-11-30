@@ -113,7 +113,7 @@ def ensure_firmware(root):
 
             # App CLI emits .fw when building a release. A minimal Python app lets
             # it do that without rebuilding or replacing the real App environment.
-            (source / 'app.yaml').write_text('name: XGO Duck STM32 recovery\n')
+            (source / 'app.yaml').write_text('name: XGO-Duck STM32 recovery\n')
             (source / 'python').mkdir()
             (source / 'python/main.py').write_text('pass\n')
             archive = work / 'xgoduck-stm32.ard'

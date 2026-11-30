@@ -1,4 +1,4 @@
-# XGO Duck AI Changelog
+# XGO-Duck AI Changelog
 
 ## 0.3.6
 

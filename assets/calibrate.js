@@ -4,7 +4,7 @@ const UNIFIED_PHOTOS=[[983,770],[620,743],[690,661],[599,669]];
 
 const strings={
   en:{
-    docTitle:'Calibration · XGO Duck',title:'Calibration',languageButton:'中文',switchLanguage:'切换为中文',
+    docTitle:'Calibration · XGO-Duck',title:'Calibration',languageButton:'中文',switchLanguage:'切换为中文',
     navControl:'Control',navCalibration:'Calibration',navServo:'Servo setup',
     imuTitle:'IMU calibration',imuStart:'Calibrate IMU',
     imuInstructions:'Unload the servos and support Duck with the board upright, the battery connector pointing up and the board’s bottom edge against a level table. Start calibration and hold still for about 1.5 seconds.',
@@ -69,7 +69,7 @@ const strings={
     sessionChanged:'Calibration was closed or changed. Enter again before setting a center.'
   },
   zh:{
-    docTitle:'标定 · XGO Duck',title:'舵机与 IMU 标定',languageButton:'EN',switchLanguage:'Switch to English',
+    docTitle:'标定 · XGO-Duck',title:'舵机与 IMU 标定',languageButton:'EN',switchLanguage:'Switch to English',
     navControl:'控制',navCalibration:'标定',navServo:'舵机设置',
     imuTitle:'IMU 标定',imuStart:'标定 IMU',
     imuInstructions:'先卸力，再扶稳小鸭，让板子竖直、电池接口朝上、下边缘贴在水平桌面上。点击标定后，保持静止约 1.5 秒。',

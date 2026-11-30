@@ -1,5 +1,5 @@
 [Unit]
-Description=XGO Duck Bluetooth gamepad service
+Description=XGO-Duck Bluetooth gamepad service
 After=bluetooth.service adbd.service sys-kernel-config.mount
 Requires=bluetooth.service
 

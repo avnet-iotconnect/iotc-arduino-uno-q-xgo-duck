@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="430" viewBox="0 0 1100 430" role="img" aria-labelledby="title desc">
-  <title id="title">XGO Duck Uno Q data path</title>
+  <title id="title">XGO-Duck Uno Q data path</title>
   <desc id="desc">Browser connects to Uno Q Linux web UI. Linux policy sends 80-byte duck commands over the Bridge to STM32. STM32 sends 240-byte state back, reads QMI8658 IMU and drives 15 servos.</desc>
   <defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8Z" fill="#0969da"/></marker><marker id="back" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8Z" fill="#8250df"/></marker></defs>
   <rect width="1100" height="430" fill="#ffffff"/>

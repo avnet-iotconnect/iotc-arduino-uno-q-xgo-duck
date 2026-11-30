@@ -1,5 +1,5 @@
 [Unit]
-Description=XGO Duck USB Device default at boot
+Description=XGO-Duck USB Device default at boot
 Wants=sys-kernel-debug.mount
 After=sys-kernel-debug.mount usb-gadget.target
 

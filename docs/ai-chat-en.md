@@ -1,4 +1,4 @@
-# XGO Duck AI App: installation and headless operation
+# XGO-Duck AI App: installation and headless operation
 
 > Duck can select a region after its first Wi-Fi setup and account binding. You can also tap China or International in the cockpit’s **Link AI** window to save a region and reconnect voice.
 

@@ -49,19 +49,19 @@
   },
   "sha256": {
     "assets/app.js": "be90649c01fc2fe8720e9afa933c54d3cdaf51197f087f7b948fe2b1666e51b7",
-    "assets/calibrate.html": "1afa371b9711fe28fe7e4c698da557ae8f438c99d0ef5f5d6f968b2ed4b3e4dd",
-    "assets/calibrate.js": "37e9ba5d5b1c8f214ac025310c899073ab76bfe21059ac0d08a3bce1c4a1e4b1",
+    "assets/calibrate.html": "f5c95bae5956c748da6af2699ecbdaf9acc087a56814d587634f4c8f21e65df8",
+    "assets/calibrate.js": "ad789da00d599109e8b17c46ef0a47cc6c2a58e3997f0afad6163a01d0407b20",
     "assets/imu-calibration-pose.png": "eb0415f86555cab9fb6f70d017b55aff6ad9dc6ec8e81775bac0a20177ff1da5",
-    "assets/index.html": "dbe4bd0ba3cc4784817018f428b909e42d262f9803c5664e901c8ad54d90e9a1",
+    "assets/index.html": "994801905ad678bbcc680cf784cab928116447508d2c6afbf5303f44f4f5005b",
     "assets/remote-control-notice.css": "887295a9125a3365e865756877c7b791b535550b06c7030a69a5388306d9efb3",
     "assets/remote-control-notice.js": "ab58980e8d5c40c91190267ca9acfaac943c0b5d919b412b2ac5fb485ae10ff4",
     "assets/servo.css": "bf0bc647bb12f451c2a57f603a312dbc7e59cd04456713cf518c0d97806d566a",
-    "assets/servo.html": "e0db49cd58cf91fa9256a20468f1016e486254703337705e87065e100b8b354a",
+    "assets/servo.html": "058dc58229d2be47eec2795d0010d070bb2e7972448fe43999a2bb6d0cb84240",
     "assets/servo.js": "8b6d4b34852efbfff9f9fbf48245e39b236b26ebb52463838772f4f987d8f422",
     "assets/style.css": "5ba9b592117792f99a967404cd3aaec79d81c98603d7c19a1afae73e5edb6382",
     "python/bridge_recovery.py": "b4761fcb0cf9438727c035a8e95bfa1db684073f8566fb287c2f63871146008d",
     "python/controller.py": "4bebe71196f2e95ec3dc235624507346a590b36f0c9fb574bf983c5300d79e91",
-    "python/duck_thing.py": "0bb7e95da09c603b5e9a652e8d3c168932a8e07b75567e31c95b1be16dff67eb",
+    "python/duck_thing.py": "5a156f558c7429a4fd3f8afc28094d81995e05a3246794d3091cd1fccb1d7439",
     "python/forward_avoidance.py": "585e44926c1d023f048d0b4f8dbf3a883882cdfb3406409c5085207a51feff3c",
     "python/gamepad.py": "defce4fc29d7eb564136797c2ddfcade9169540391591df352406093548f256c",
     "python/heading.py": "322f28038ae4e70fa5b585cef5b9617c50dfc6fa93f68d8550ed0eac59a036cb",
@@ -71,7 +71,7 @@
     "python/policy.py": "6c576113c2b545b8aba66e02516dbf785ffcc5174bbe42e9cb72c0a6bc9d6251",
     "python/proc.py": "b4d038bb5c9844284fbc6ad500ad907e619e39488ec3714f6c2cddfba7fdf488",
     "python/recovery.py": "939e99e28e62c1bb287b17a930648bfd5ca94275d4e89904f16d76b1ff519ac9",
-    "python/rl_core.py": "11aac0dfba063e9c7d4041e240d0de82ef0b67c2894ca23d3fb35d11416e6270",
+    "python/rl_core.py": "7a0836368855f8c8f7302cc97334233c8782709b9ac20336649917c44e7b254a",
     "python/runtime_gains.py": "9dbaf0550e8e515bf99a3dc94d086350d8a2c9c759b160723aea1da627a3c7a7",
     "python/speech_mouth.py": "e6be97d6e42b059eaca551ea9530fcafc96dd6f15c81bed83a3386bbebc25259",
     "python/standing_imu.py": "0bbfc08e7f80e8110154aedf36fac79c470440c7e02b35c00f3905e385b75286",
@@ -187,12 +187,12 @@
     "assets/mobile-tof.css": "723c3d367c00e75b08859384c405c0c70006317873ace20edd4ac25877eabb7a",
     "assets/mobile-tof.js": "59400378ffd881938606bf14f4ae43d6d355daa24daab32e5aaecaadacfeb0dd",
     "python/tof_status.py": "9088d2aa027528d608de1513cc889a2ce92ad954342221739b9780aabb2d6fb9",
-    "assets/audio.html": "a63053a9105807807e448093e34f8c920bb305738d84a480b5d77045adc31f15",
+    "assets/audio.html": "f9545319778003a1f5ef53f7c4fef15702cfd53d47b46bdb92c44064dc4e4e64",
     "assets/camera.js": "55178712a1d151347873f45802a75276b6913d7a079a05cf26f1cb837b30d5e9",
     "assets/gamepad.css": "7747776e0867a91f1ea8c7ceaae6df1f2ba22363e8051b8947343d972dbb319f",
-    "assets/gamepad.html": "bf6163eca84f89a0d71c4f8a8ce5231265315c776cd9ee3e592385ccdb281292",
+    "assets/gamepad.html": "96ea58c3d0bb889da870c6f88465d6ea68e669f121d18dfe5c1d30b5061ae6fd",
     "assets/gamepad.js": "f54d87b99588bb666fda7c7cdd198e0762cff3d9c801e744f2a58ef114a36f91",
-    "assets/gamepad-i18n.js": "bcce01de9277c721ba48722528c15abf1d0073f002a4f2cbfc1965a25db241b3",
+    "assets/gamepad-i18n.js": "77663c921f736e4efdba79ad520d74f27dc82bab92a0c609d8e552677b924bae",
     "assets/media-audio.js": "bb4cb14b4a14da30b9c944f4ffbf2e38532353c3d653ffabbeb51f349e0ea57a",
     "assets/media-camera.js": "4ac86f9095fc1f69a61e9ea2dcf0c3b3dc8a1a14736329de04b868b1758ce9b4",
     "assets/media.css": "744d80290bf3d404520fc865d4b8f0bd318b0a730e2dc3f3c4b0202900076198",
@@ -248,7 +248,7 @@
     "python/vendor/luwu_os/model/melspectrogram.onnx": "ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f",
     "python/vendor/luwu_os/model/xiaolu_classmate.onnx": "948b05e7a0015479cba88b951e3bb6abe576be7470f743cd13fd716403702b58",
     "python/vendor/microduck_voice/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
-    "python/vendor/microduck_voice/NOTICE.md": "8b600d72ccaca4acf005e07394aff20e736f44f3eea55299b93bb6f766163f96",
+    "python/vendor/microduck_voice/NOTICE.md": "c1d1aca4b0204a7dc7112ef7385cd631f69ebf4c67c460133ef880e354670fbf",
     "python/vendor/microduck_voice/__init__.py": "59e18e22c2c5da037ff0d2a8d06468c8f48dc514433fc67a23c117232465292c",
     "python/voice_application.py": "39f32836433e001f13252b7d4b1e2783a020ee9ee7696912a5aba8f7fa5dc856",
     "python/voice_config.py": "26390b182b5572db8606a44f4e08939a41a4f6f3bf884a33093d931bec6f1834",
@@ -585,7 +585,7 @@
     "description": "Sample the median servo supply voltage and publish it in DQD2 diagnostics. Linux also accepts legacy DQD1 packets. Below 6.0 V for five consecutive seconds, stop travel, play the configured language announcement, then disarm with a bounded wait. The cockpit highlights low voltage during protection while the current reading is below 6.0 V. Protection releases after two consecutive seconds at or above 7.6 V.",
     "audio": {
       "model": "qwen-audio-3.1-tts-flash",
-      "voice": "XGO Duck custom voice",
+      "voice": "XGO-Duck custom voice",
       "cn": {
         "path": "python/assets/low-battery-cn.wav",
         "text": "当前电量低，请先关机充电，关机充电哦，我现在准备卸力了。",
@@ -718,6 +718,10 @@
         {
           "integrated": "    0.0, -5.0, -22.0, -2.0, 20.0,\n    0.0, 5.0, 22.0, 2.0, -20.0,",
           "upstream": "    0.0, -5.0, -22.0, 0.0, 22.0,\n    0.0, 5.0, 22.0, 0.0, -22.0,"
+        },
+        {
+          "upstream": "# Modified for XGO Duck joint mapping, policies, filtering and MCU sample timing.",
+          "integrated": "# Modified for XGO-Duck joint mapping, policies, filtering and MCU sample timing."
         }
       ]
     }

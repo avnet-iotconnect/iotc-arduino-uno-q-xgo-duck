@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Avnet
 # Authors: Zackary Andraka <zackary.andraka@avnet.com> et al.
 #
-# Connects an XGO Duck to /IOTCONNECT over SSH, from Windows. See docs/iotconnect.md.
+# Connects an XGO-Duck to /IOTCONNECT over SSH, from Windows. See docs/iotconnect.md.
 #
 #   .\setup-iotconnect.ps1 cert -Duid MYUNIQUEID [-Board HOST] [-User USER] [-AppDir DIR]
 #   .\setup-iotconnect.ps1 install -Config iotcDeviceConfig.json [-Board HOST] [-User USER] [-AppDir DIR]

@@ -132,7 +132,7 @@
   {
    "name": "version",
    "type": "STRING",
-   "description": "XGO Duck AI App version",
+   "description": "XGO-Duck AI App version",
    "unit": "",
    "aggregateTypes": []
   },

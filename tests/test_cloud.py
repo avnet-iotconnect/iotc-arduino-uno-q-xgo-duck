@@ -347,5 +347,5 @@ class DashboardLambdaTest(unittest.TestCase):
         self.assertEqual(self.lf.lambda_handler(event('GET', '/api/dash/bootstrap'), None)['statusCode'], 401)
         page = self.lf.lambda_handler(event('GET', '/'), None)
         self.assertEqual(page['statusCode'], 200)
-        self.assertIn('XGO Duck Dashboard', page['body'])
+        self.assertIn('XGO-Duck Dashboard', page['body'])
         self.assertEqual(self.lf.TEMPLATE_CODE, 'xgoduck')
