@@ -1,0 +1,313 @@
+{
+ "code": "xgoduck",
+ "name": "xgoduck",
+ "authType": 2,
+ "attributes": [
+  {
+   "name": "posture",
+   "type": "STRING",
+   "description": "standing, walking, sitting, default-pose, recovering, torque-off or setup",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "mode",
+   "type": "STRING",
+   "description": "Controller mode: off, shadow, hold, policy, calibrate or servo_debug",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "action",
+   "type": "STRING",
+   "description": "Current queued action and its state, e.g. \"move running\"",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "owner",
+   "type": "STRING",
+   "description": "Motion owner: web, cockpit, gamepad, voice or cloud",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "cmd",
+   "type": "STRING",
+   "description": "Last /IOTCONNECT command received",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "cmd_result",
+   "type": "STRING",
+   "description": "Outcome of the last command, \"ok: ...\" or \"failed: <reason>\"",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "battery_v",
+   "type": "DECIMAL",
+   "description": "Battery voltage (2S Li-ion, about 8.2 V full)",
+   "unit": "V",
+   "aggregateTypes": []
+  },
+  {
+   "name": "battery_low",
+   "type": "INTEGER",
+   "description": "Low-battery protection: 0 normal, 1 active",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "tilt_deg",
+   "type": "DECIMAL",
+   "description": "Body tilt from upright",
+   "unit": "deg",
+   "aggregateTypes": []
+  },
+  {
+   "name": "servos_online",
+   "type": "INTEGER",
+   "description": "Servos answering on the bus (of 15)",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "missing_ids",
+   "type": "STRING",
+   "description": "Comma-separated IDs of servos not answering",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "feedback_hz",
+   "type": "DECIMAL",
+   "description": "MCU feedback rate (about 100 normal)",
+   "unit": "Hz",
+   "aggregateTypes": []
+  },
+  {
+   "name": "imu_ok",
+   "type": "INTEGER",
+   "description": "IMU feedback: 0 missing, 1 OK",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "tof_mm",
+   "type": "INTEGER",
+   "description": "Nearest valid forward ToF distance. Absent without a sensor",
+   "unit": "mm",
+   "aggregateTypes": []
+  },
+  {
+   "name": "roller",
+   "type": "INTEGER",
+   "description": "Walking mode: 0 walk feet, 1 roller feet",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "cloud_motion",
+   "type": "INTEGER",
+   "description": "Local \"Allow cloud motion\" switch: 0 off, 1 on",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "voice",
+   "type": "STRING",
+   "description": "Voice assistant state",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "cpu_temp_c",
+   "type": "DECIMAL",
+   "description": "UNO Q CPU temperature",
+   "unit": "degC",
+   "aggregateTypes": []
+  },
+  {
+   "name": "version",
+   "type": "STRING",
+   "description": "XGO Duck AI App version",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "up",
+   "type": "INTEGER",
+   "description": "Seconds since the cloud link started",
+   "unit": "s",
+   "aggregateTypes": []
+  }
+ ],
+ "commands": [
+  {
+   "name": "Walk Forward (speed 0-100, optional seconds)",
+   "command": "forward",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Walk Backward (speed 0-100, optional seconds)",
+   "command": "backward",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Sidestep Left (speed 0-100, optional seconds)",
+   "command": "left",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Sidestep Right (speed 0-100, optional seconds)",
+   "command": "right",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Turn Left (speed 0-100, optional seconds)",
+   "command": "turn-left",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Turn Right (speed 0-100, optional seconds)",
+   "command": "turn-right",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Stop (cancels every queued move, always allowed)",
+   "command": "stop",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Torque Off (releases all servos, always allowed)",
+   "command": "torque-off",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Stand Up",
+   "command": "stand",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Sit Down",
+   "command": "sit",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Default Pose (static hold, no balance)",
+   "command": "default-pose",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Pick (beak grab, about 4 s)",
+   "command": "pick",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Place (set the held object down)",
+   "command": "place",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Tumble (roll over once)",
+   "command": "tumble",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Move (vx m/s, vy m/s, yaw rad/s, optional seconds)",
+   "command": "move",
+   "requiredParam": true,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Kick (left or right)",
+   "command": "kick",
+   "requiredParam": true,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Head (neck nod turn tilt degrees, _ keeps an axis)",
+   "command": "head",
+   "requiredParam": true,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Look (left, right or center)",
+   "command": "look",
+   "requiredParam": true,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Mouth (0-30 degrees)",
+   "command": "mouth",
+   "requiredParam": true,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Walking Mode (walk or roller feet)",
+   "command": "walking-mode",
+   "requiredParam": true,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Quack (greet, inquire, alarm, peck, chirp, coo or wheee)",
+   "command": "quack",
+   "requiredParam": true,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Status (summary returned in the ack)",
+   "command": "status",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  }
+ ],
+ "messageVersion": "2.1",
+ "capability": "0",
+ "properties": {
+  "description": null,
+  "dataFrequency": "5",
+  "fileSupport": false
+ },
+ "_meta": {
+  "version": "2.0"
+ }
+}

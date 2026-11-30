@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XGO Duck Dashboard</title>
+<style>
+/* Same palette and theming as the rover and lvmcb dashboards. Dark is the default,
+   light is a manual opt-in via the toggle, remembered in localStorage. */
+:root{
+ --surface-1:#1a1a19;--page:#0d0d0d;--text-primary:#fff;--text-secondary:#c3c2b7;--text-muted:#898781;
+ --grid:#2c2c2a;--axis:#383835;--border:rgba(255,255,255,.10);
+ --series-1:#3987e5;--good:#0ca30c;--warning:#fab219;--critical:#e66767;
+ color-scheme:dark;
+}
+:root[data-theme="light"]{
+ --surface-1:#fcfcfb;--page:#f9f9f7;--text-primary:#0b0b0b;--text-secondary:#52514e;--text-muted:#898781;
+ --grid:#e1e0d9;--axis:#c3c2b7;--border:rgba(11,11,11,.10);
+ --series-1:#2a78d6;--good:#0ca30c;--warning:#c98a00;--critical:#d03b3b;
+ color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text-primary);
+     font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+.wrap{max-width:1200px;margin:0 auto;padding:18px 16px 50px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.3px;white-space:nowrap}
+.brand .slash{color:var(--series-1);font-weight:700}
+.brand .prod{font-weight:600;color:var(--text-secondary);font-size:.92rem}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0 16px;
+       border-bottom:1px solid var(--border);margin-bottom:16px}
+.spacer{flex:1}
+select{background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);
+       border-radius:8px;padding:7px 10px;font:inherit;max-width:100%}
+.pill{font-size:.76rem;padding:4px 11px;border-radius:999px;border:1px solid var(--border);
+     background:var(--surface-1);color:var(--text-muted);white-space:nowrap}
+.pill.live{color:var(--good);border-color:var(--good)}
+.pill.dead{color:var(--critical);border-color:var(--critical)}
+button{background:var(--series-1);color:#fff;border:0;border-radius:8px;padding:10px 14px;
+      font-family:inherit;font-weight:600;font-size:.9rem;cursor:pointer}
+button:hover:not(:disabled){filter:brightness(1.1)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.ghost{background:transparent;border:1px solid var(--border);color:var(--text-primary)}
+button.red{background:var(--critical)}
+button.red.ghost{background:transparent;color:var(--critical);border:1px solid var(--critical)}
+input{background:var(--page);color:var(--text-primary);border:1px solid var(--border);
+      border-radius:8px;padding:9px 11px;font:inherit;width:100%}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--series-1)}
+input:focus{outline:2px solid var(--series-1);outline-offset:1px}
+label{display:block;font-size:.78rem;color:var(--text-secondary);margin:9px 0 4px;font-weight:600}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 4px;font-size:.85rem;letter-spacing:.4px;text-transform:uppercase;color:var(--text-secondary)}
+.card .sub{margin:0 0 12px;font-size:.8rem;color:var(--text-muted)}
+.shell{display:grid;gap:14px}.shell>*{min-width:0}
+@media(min-width:1020px){.shell{grid-template-columns:1fr 300px;align-items:start}
+ .rail{position:sticky;top:14px;max-height:calc(100vh - 28px);display:flex;flex-direction:column}}
+.two{display:grid;gap:14px}@media(min-width:760px){.two{grid-template-columns:1fr 1fr}}.two>.card{margin-bottom:0}
+.two+.card,.two+.two{margin-top:14px}
+/* ---- status tiles ---- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.tile{background:var(--page);border:1px solid var(--border);border-radius:10px;padding:9px 11px;min-width:0}
+.tile small{display:block;font-size:.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px}
+.tile b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile span{display:block;font-size:.74rem;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notice{margin:10px 0 0;padding:8px 11px;border-radius:8px;border:1px solid var(--warning);color:var(--text-primary);font-size:.84rem}
+.notice::before{content:"\26A0  ";color:var(--warning)}
+/* ---- controls ---- */
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1 1 120px}
+.estop{display:grid;grid-template-columns:1fr 1fr;gap:8px}.estop button{padding:14px 10px;font-size:1.05rem}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:420px}
+.pad button{padding:14px 4px}.pad .arrow{display:block;font-size:1.35rem;line-height:1.1}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:12px;max-width:420px}
+.fields label{margin:0}
+.hint{font-size:.72rem;color:var(--text-muted);margin:8px 0 0}
+/* ---- charts ---- */
+.chart{position:relative}.chart svg{display:block;width:100%;height:150px;overflow:visible}
+.chart .tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);
+ border-radius:6px;padding:3px 8px;font-size:.76rem;white-space:nowrap;transform:translate(-50%,-110%);top:0;display:none}
+.chart .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:.85rem}
+/* ---- misc ---- */
+.log{font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;overflow:auto;color:var(--text-secondary);
+    flex:1;min-height:160px}
+.log div{padding:2px 0;border-bottom:1px solid var(--border)}
+.err{color:var(--critical)}.ok{color:var(--good)}.dim{color:var(--text-muted)}.warn{color:var(--warning)}
+.login{max-width:380px;margin:10vh auto}
+.hidden{display:none}
+footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:center}
+</style></head><body><div class="wrap">
+
+<div id="loginview" class="login">
+ <div class="brand" style="justify-content:center;margin-bottom:16px;font-size:1.1rem">
+  Avnet<span class="slash">/</span><span>IOTCONNECT</span></div>
+ <p class="dim" style="text-align:center;margin-top:0">This dashboard works with anyone's /IOTCONNECT
+  account. Sign in with your own solution key, environment, email and password.</p>
+ <div class="card">
+  <label for="solkey">Solution key</label><input id="solkey" type="password" autocomplete="off">
+  <label for="ioenv">Environment</label><input id="ioenv" autocomplete="off" placeholder="from Settings → Key Vault">
+  <label for="email">Email</label><input id="email" type="email" autocomplete="username">
+  <label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
+  <label style="display:flex;align-items:center;gap:7px;margin-top:11px;font-weight:400;color:var(--text-secondary)">
+   <input type="checkbox" id="rememberme" style="width:auto"> Remember the solution key/environment on this device
+  </label>
+  <button id="loginbtn" style="width:100%;margin-top:14px">Sign in</button>
+  <div id="loginstatus" style="margin-top:10px;font-size:.85rem"></div>
+  <p class="dim" style="font-size:.76rem;margin-bottom:0">
+   The solution key and password go to this dashboard's own backend over HTTPS. The password is traded once
+   for a session token. The solution key is resent with every request, so it stays in this tab's session
+   storage (or this browser's local storage, if you check the box above) while you're signed in.
+   Use a private window on a shared computer.
+  </p>
+ </div>
+</div>
+
+<div id="dash" class="hidden">
+ <header>
+  <div class="brand">Avnet<span class="slash">/</span><span>IOTCONNECT</span>
+   <span class="prod">&nbsp;&middot; XGO Duck</span></div>
+  <select id="devsel" title="Duck" autocomplete="off"></select>
+  <span class="pill" id="livepill" title="Live while the duck's last telemetry (sent every 5 s) is under 20 s old">&hellip;</span>
+  <span class="spacer"></span>
+  <button class="ghost" id="themebtn" title="Toggle light/dark">&#9788;</button>
+  <button class="ghost" id="logout">Sign out</button>
+ </header>
+
+ <div class="shell">
+  <div>
+   <div class="card">
+    <h2>Status</h2>
+    <p class="sub" id="statustime">Waiting for telemetry&hellip;</p>
+    <div class="tiles">
+     <div class="tile"><small>Posture</small><b id="t-posture">&mdash;</b><span id="t-action">&nbsp;</span></div>
+     <div class="tile"><small>Battery</small><b id="t-battery">&mdash;</b><span id="t-battery-note">&nbsp;</span></div>
+     <div class="tile"><small>Tilt</small><b id="t-tilt">&mdash;</b><span>from upright</span></div>
+     <div class="tile"><small>Servos</small><b id="t-servos">&mdash;</b><span id="t-missing">&nbsp;</span></div>
+     <div class="tile"><small>Control</small><b id="t-owner">&mdash;</b><span id="t-cloud">&nbsp;</span></div>
+    </div>
+    <div class="notice hidden" id="notice"></div>
+   </div>
+
+   <div class="card">
+    <h2>Safety</h2>
+    <div class="estop">
+     <button class="red" data-cmd="stop" title="Stops travel and cancels every queued move. Keeps Duck balancing.">Stop</button>
+     <button class="red" data-cmd="torque-off" title="Releases every servo. Duck may fall over.">Torque off</button>
+    </div>
+    <p class="hint">Stop and torque-off always reach the duck, even when cloud motion is turned off on its control page.</p>
+   </div>
+
+   <div class="two">
+    <div class="card">
+     <h2>Walk</h2>
+     <p class="sub">Each move runs for its time, then Duck stops. It stands up first if needed.</p>
+     <div class="fields">
+      <label>Speed %<input id="speed" type="number" min="0" max="100" value="50"></label>
+      <label>Seconds<input id="seconds" type="number" min="0.1" max="10" step="0.1" value="2"></label>
+     </div>
+     <div class="pad">
+      <button data-travel="turn-left"><span class="arrow">&#8634;</span>Turn left</button>
+      <button data-travel="forward"><span class="arrow">&#8593;</span>Forward</button>
+      <button data-travel="turn-right"><span class="arrow">&#8635;</span>Turn right</button>
+      <button data-travel="left"><span class="arrow">&#8592;</span>Left</button>
+      <button class="red" data-cmd="stop">Stop</button>
+      <button data-travel="right"><span class="arrow">&#8594;</span>Right</button>
+      <span></span>
+      <button data-travel="backward"><span class="arrow">&#8595;</span>Back</button>
+      <span></span>
+     </div>
+     <p class="hint">Full speed: 0.2 m/s forward, 0.18 m/s back, 0.3 m/s sideways, 1 rad/s turning.</p>
+    </div>
+    <div class="card">
+     <h2>Posture</h2>
+     <p class="sub">Stand balances on the walking policy. Default pose is a static hold with no balance.</p>
+     <div class="row">
+      <button data-cmd="stand">Stand</button>
+      <button data-cmd="sit">Sit</button>
+      <button data-cmd="default-pose">Default pose</button>
+     </div>
+     <h2 style="margin-top:16px">Tricks</h2>
+     <div class="row">
+      <button data-cmd="pick" title="Bends down and grabs with the beak">Pick</button>
+      <button data-cmd="place" title="Bends down and gently opens the beak to set the object down">Place</button>
+      <button data-cmd="tumble" title="Rolls over once">Tumble</button>
+      <button data-cmd="kick" data-arg="left">Kick left</button>
+      <button data-cmd="kick" data-arg="right">Kick right</button>
+     </div>
+    </div>
+   </div>
+
+   <div class="two">
+    <div class="card"><h2>Battery (V)</h2><p class="sub">Last 10 minutes</p><div class="chart" id="c-battery"></div></div>
+    <div class="card"><h2>Tilt (&deg;)</h2><p class="sub">Last 10 minutes, sampled every 5 s</p><div class="chart" id="c-tilt"></div></div>
+   </div>
+  </div>
+
+  <div class="rail">
+   <div class="card" style="display:flex;flex-direction:column;flex:1">
+    <h2>Activity</h2>
+    <div class="log" id="log"></div>
+   </div>
+  </div>
+ </div>
+
+ <footer>XGO Duck on Arduino UNO Q + /IOTCONNECT &middot; refreshes every 3 s</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const PLATFORM="aws";
+const LIVE_S=20;  // telemetry every 5 s (python/cloud_process.py)
+const S={token:null,solutionKey:null,env:null,devices:[],device:null,
+        commands:{},cmdsByTpl:{},poll:null,booting:false,seenResult:null};
+
+/* ---------- theme ---------- */
+try{const t=localStorage.getItem("dashTheme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}
+$("themebtn").onclick=()=>{
+ const next=(document.documentElement.getAttribute("data-theme")||"dark")==="dark"?"light":"dark";
+ document.documentElement.setAttribute("data-theme",next);
+ try{localStorage.setItem("dashTheme",next);}catch(e){}
+ if(S.history)drawCharts(S.history);
+};
+
+/* ---------- log ---------- */
+function log(m,cls){
+ const d=document.createElement("div");
+ d.innerHTML='<span class="dim">'+new Date().toLocaleTimeString()+'</span> <span class="'+(cls||"")+'">'+m+'</span>';
+ $("log").prepend(d);
+ while($("log").children.length>150)$("log").lastChild.remove();
+}
+
+/* ---------- api ---------- */
+async function api(p,o){
+ o=o||{};o.headers=Object.assign({"Content-Type":"application/json"},o.headers||{});
+ if(S.token)o.headers["Authorization"]="Bearer "+S.token;
+ // The Lambda holds no solution key of its own, so every call needs these.
+ if(S.solutionKey)o.headers["X-Iotc-Solution-Key"]=S.solutionKey;
+ if(S.env)o.headers["X-Iotc-Env"]=S.env;
+ o.headers["X-Iotc-Pf"]=PLATFORM;
+ const r=await fetch("api/dash/"+p,o);
+ const j=await r.json().catch(()=>({error:"bad response"}));
+ if(!r.ok)throw new Error(j.error||("HTTP "+r.status));
+ return j;
+}
+
+/* ---------- auth ---------- */
+try{
+ const r=JSON.parse(localStorage.getItem("dashRemember")||"null");
+ if(r){$("solkey").value=r.solutionKey||"";$("ioenv").value=r.env||"";$("rememberme").checked=true;}
+}catch(e){}
+$("loginbtn").onclick=async()=>{
+ const email=$("email").value.trim(),password=$("password").value;
+ const solutionKey=$("solkey").value.trim(),env=$("ioenv").value.trim();
+ if(!solutionKey||!env){$("loginstatus").innerHTML='<span class="err">Enter your solution key and environment.</span>';return}
+ if(!email||!password){$("loginstatus").innerHTML='<span class="err">Enter your email and password.</span>';return}
+ $("loginbtn").disabled=true;$("loginstatus").innerHTML="Signing in&hellip;";
+ try{
+  const j=await api("login",{method:"POST",body:JSON.stringify({email,password,solutionKey,env,pf:PLATFORM})});
+  S.token=j.token;S.solutionKey=solutionKey;S.env=env;
+  sessionStorage.setItem("dashSession",JSON.stringify({token:S.token,solutionKey,env}));
+  if($("rememberme").checked)localStorage.setItem("dashRemember",JSON.stringify({solutionKey,env}));
+  else localStorage.removeItem("dashRemember");
+  await boot();
+ }catch(e){$("loginstatus").innerHTML='<span class="err">'+esc(e.message)+'</span>';$("loginbtn").disabled=false}
+};
+$("logout").onclick=()=>{sessionStorage.removeItem("dashSession");location.reload()};
+
+async function boot(){
+ // An auto-resumed session and a manual sign-in can both get here while /bootstrap is in flight.
+ if(S.booting)return;
+ S.booting=true;
+ let b;
+ try{b=await api("bootstrap");}
+ catch(e){$("loginstatus").innerHTML='<span class="err">'+esc(e.message)+'</span>';$("loginbtn").disabled=false;S.booting=false;return}
+ if(!b.devices.length){
+  $("loginstatus").innerHTML='<span class="err">No device on this account uses the xgoduck template. '
+   +'Create the duck device from cloud/templates/xgoduck-template.json.</span>';
+  $("loginbtn").disabled=false;S.booting=false;return;
+ }
+ S.devices=b.devices;S.cmdsByTpl=b.commandsByTemplate||{};
+ $("devsel").innerHTML=S.devices.map((d,i)=>'<option value="'+i+'">'+esc(d.uniqueId)+'</option>').join("");
+ $("devsel").onchange=()=>selectDevice(+$("devsel").value);
+ $("loginview").classList.add("hidden");$("dash").classList.remove("hidden");
+ log("signed in &mdash; "+S.devices.length+" device(s) available","ok");
+ selectDevice(0);
+ if(!S.poll)S.poll=setInterval(refresh,3000);
+}
+function selectDevice(i){
+ S.device=S.devices[i];S.commands=S.cmdsByTpl[S.device.templateGuid]||{};S.seenResult=null;S.history=null;
+ $("devsel").value=String(i);
+ log("viewing <b>"+esc(S.device.uniqueId)+"</b>","ok");
+ refresh();
+}
+(async function tryResume(){
+ let sess=null;
+ try{sess=JSON.parse(sessionStorage.getItem("dashSession")||"null");}catch(e){}
+ if(sess&&sess.token&&sess.solutionKey&&sess.env){
+  S.token=sess.token;S.solutionKey=sess.solutionKey;S.env=sess.env;
+  await boot();
+ }
+})();
+
+/* ---------- commands ----------
+   Values are checked against the duck's limits (python/cloud_commands.py) before sending.
+   The duck reports each command's outcome in its next telemetry (cmd_result), which the
+   Activity log shows. */
+function requireNumber(value,min,max,label){
+ const n=Number(String(value).trim());
+ if(String(value).trim()===""||!Number.isFinite(n))throw new Error(label+" must be a number.");
+ if(n<min||n>max)throw new Error(label+" must be between "+min+" and "+max+".");
+ return n;
+}
+async function send(cmd,value){
+ const guid=S.commands[cmd];
+ if(!guid)throw new Error('command "'+cmd+'" is not in this device\'s template');
+ await api("command",{method:"POST",body:JSON.stringify({deviceGuid:S.device.guid,commandGuid:guid,value:value||""})});
+ log("sent <b>"+esc(cmd)+"</b>"+(value?" "+esc(value):""));
+}
+async function withBusy(btn,fn){
+ btn.disabled=true;const prev=btn.innerHTML;
+ try{await fn();btn.innerHTML="&#10003; sent";setTimeout(()=>{btn.innerHTML=prev;btn.disabled=false},600);}
+ catch(e){btn.innerHTML="failed";log(esc(e.message),"err");setTimeout(()=>{btn.innerHTML=prev;btn.disabled=false},1400);}
+}
+document.querySelectorAll("[data-cmd]").forEach(btn=>{
+ btn.onclick=()=>withBusy(btn,()=>send(btn.dataset.cmd,btn.dataset.arg||""));
+});
+document.querySelectorAll("[data-travel]").forEach(btn=>{
+ btn.onclick=()=>withBusy(btn,()=>{
+  const speed=Math.round(requireNumber($("speed").value,0,100,"Speed"));
+  const seconds=requireNumber($("seconds").value,.1,10,"Seconds");
+  return send(btn.dataset.travel,speed+" "+seconds);
+ });
+});
+
+/* ---------- telemetry ---------- */
+const OWNER_NAMES={web:"idle",cockpit:"cockpit",gamepad:"gamepad",voice:"voice",cloud:"cloud"};
+function setText(id,text){$(id).textContent=text??"—";}
+async function refresh(){
+ if(!S.device)return;
+ const forDevice=S.device;
+ const pill=$("livepill");
+ let t;
+ try{t=await api("telemetry?guid="+encodeURIComponent(forDevice.guid)+"&duid="+encodeURIComponent(forDevice.uniqueId));}
+ catch(e){pill.textContent="error";pill.className="pill dead";log(esc(e.message),"err");return}
+ if(S.device!==forDevice)return;  // another device was picked while this was in flight
+ const isLive=t.age_s!=null&&t.age_s<LIVE_S;
+ pill.textContent=isLive?"live":(t.age_s==null?"no data":"offline "+formatAge(t.age_s));
+ pill.className="pill "+(isLive?"live":"dead");
+ if(t.latest)renderStatus(t.latest,t.time,isLive);
+ S.history=t.history||[];
+ drawCharts(S.history);
+}
+function renderStatus(v,time,isLive){
+ $("statustime").textContent=(isLive?"Updated ":"Last report ")+(time?new Date(time.slice(0,19)+"Z").toLocaleTimeString():"");
+ setText("t-posture",v.posture);
+ setText("t-action",v.action||"no queued action");
+ setText("t-battery",v.battery_v!=null?Number(v.battery_v).toFixed(2)+" V":null);
+ setText("t-battery-note",v.battery_low?"⚠ low-battery protection":"normal");
+ setText("t-tilt",v.tilt_deg!=null?Number(v.tilt_deg).toFixed(1)+"°":null);
+ setText("t-servos",v.servos_online!=null?v.servos_online+" / 15":null);
+ setText("t-missing",v.missing_ids?"missing "+v.missing_ids:"all answering");
+ setText("t-owner",OWNER_NAMES[v.owner]||v.owner);
+ setText("t-cloud",v.cloud_motion?"cloud allowed":"⚠ cloud off locally");
+ const notes=[];
+ if(!v.cloud_motion)notes.push("Cloud motion is turned off on the duck's control page (port 9527). Only Stop and Torque off work.");
+ if(v.owner==="gamepad"||v.owner==="cockpit")notes.push("The local "+v.owner+" is driving. Motion commands are refused until it lets go.");
+ if(v.battery_low)notes.push("Low-battery protection is active. Charge the battery with the power switched off.");
+ if(v.servos_online!=null&&v.servos_online<15)notes.push("Some servos aren't answering. Motion is refused until they are back.");
+ $("notice").classList.toggle("hidden",!notes.length);
+ $("notice").textContent=notes.join(" ");
+ // Repeating the same command with the same outcome isn't logged twice.
+ const key=(v.cmd||"")+"|"+(v.cmd_result||"");
+ if(v.cmd_result&&S.seenResult!==null&&S.seenResult!==key){
+  log("duck: <b>"+esc(v.cmd)+"</b> &rarr; "+esc(v.cmd_result),v.cmd_result.startsWith("ok")?"ok":"err");
+ }
+ S.seenResult=key;
+}
+function formatAge(s){
+ s=Math.round(s);
+ return s<120?s+"s":s<7200?Math.round(s/60)+"m":Math.round(s/3600)+"h";
+}
+
+/* ---------- charts ----------
+   Two single-series line charts on separate axes (never a dual axis), 2px line,
+   recessive grid, crosshair tooltip. */
+const WINDOW_MS=10*60*1000;
+function parseTime(t){return new Date(String(t).slice(0,19)+"Z").getTime();}
+function drawCharts(history){
+ drawChart($("c-battery"),history,"battery_v",v=>v.toFixed(2)+" V",.2);
+ drawChart($("c-tilt"),history,"tilt_deg",v=>v.toFixed(1)+"°",5);
+}
+function niceTicks(min,max,count){
+ const step0=(max-min)/count,mag=Math.pow(10,Math.floor(Math.log10(step0)));
+ const step=[1,2,5,10].map(m=>m*mag).find(s=>s>=step0);
+ const ticks=[];for(let v=Math.ceil(min/step)*step;v<=max+1e-9;v+=step)ticks.push(+v.toFixed(6));
+ return ticks;
+}
+function drawChart(host,history,key,format,minSpan){
+ const pts=history.map(h=>({x:parseTime(h.t),y:h[key]})).filter(p=>Number.isFinite(p.x)&&typeof p.y==="number");
+ host.innerHTML="";
+ if(!pts.length){host.innerHTML='<svg></svg><div class="empty">No data in the last 10 minutes</div>';return}
+ const css=getComputedStyle(document.documentElement);
+ const W=host.clientWidth||300,H=150,L=40,R=8,T=8,B=20;
+ const now=Date.now(),x0=now-WINDOW_MS;
+ let lo=Math.min(...pts.map(p=>p.y)),hi=Math.max(...pts.map(p=>p.y));
+ if(hi-lo<minSpan){const mid=(hi+lo)/2;lo=mid-minSpan/2;hi=mid+minSpan/2;}
+ const ticks=niceTicks(lo,hi,3);lo=Math.min(lo,ticks[0]);hi=Math.max(hi,ticks[ticks.length-1]);
+ const sx=x=>L+(x-x0)/WINDOW_MS*(W-L-R),sy=y=>T+(hi-y)/(hi-lo)*(H-T-B);
+ let svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(key)+' over the last 10 minutes">';
+ ticks.forEach(v=>{svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+sy(v)+'" y2="'+sy(v)+'" stroke="'+css.getPropertyValue("--grid")+'"/>'
+  +'<text x="'+(L-6)+'" y="'+(sy(v)+4)+'" text-anchor="end" font-size="11" fill="'+css.getPropertyValue("--text-muted")+'">'+v+'</text>';});
+ [[-10,"-10 min"],[-5,"-5 min"],[0,"now"]].forEach(([m,label])=>{
+  svg+='<text x="'+sx(now+m*60000)+'" y="'+(H-4)+'" text-anchor="'+(m===0?"end":m===-10?"start":"middle")
+   +'" font-size="11" fill="'+css.getPropertyValue("--text-muted")+'">'+label+'</text>';});
+ svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(H-B)+'" y2="'+(H-B)+'" stroke="'+css.getPropertyValue("--axis")+'"/>';
+ const path=pts.map((p,i)=>(i?"L":"M")+sx(p.x).toFixed(1)+" "+sy(p.y).toFixed(1)).join("");
+ const color=css.getPropertyValue("--series-1");
+ svg+='<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+ const last=pts[pts.length-1];
+ svg+='<circle cx="'+sx(last.x)+'" cy="'+sy(last.y)+'" r="4" fill="'+color+'" stroke="'+css.getPropertyValue("--surface-1")+'" stroke-width="2"/>';
+ svg+='<g class="cross" style="display:none"><line y1="'+T+'" y2="'+(H-B)+'" stroke="'+css.getPropertyValue("--text-muted")+'" stroke-dasharray="3 3"/>'
+  +'<circle r="4" fill="'+color+'" stroke="'+css.getPropertyValue("--surface-1")+'" stroke-width="2"/></g>';
+ svg+='<rect x="'+L+'" y="0" width="'+(W-L-R)+'" height="'+H+'" fill="transparent"/></svg><div class="tip"></div>';
+ host.innerHTML=svg;
+ const el=host.querySelector("svg"),cross=host.querySelector(".cross"),tip=host.querySelector(".tip");
+ el.onpointermove=e=>{
+  const box=el.getBoundingClientRect(),px=(e.clientX-box.left)*W/box.width;
+  const xv=x0+(px-L)/(W-L-R)*WINDOW_MS;
+  const p=pts.reduce((a,b)=>Math.abs(b.x-xv)<Math.abs(a.x-xv)?b:a);
+  const cx=sx(p.x),cy=sy(p.y);
+  cross.style.display="";cross.querySelector("line").setAttribute("x1",cx);cross.querySelector("line").setAttribute("x2",cx);
+  cross.querySelector("circle").setAttribute("cx",cx);cross.querySelector("circle").setAttribute("cy",cy);
+  tip.style.display="block";tip.style.left=(cx*box.width/W)+"px";tip.style.top=(cy*box.height/H)+"px";
+  tip.textContent=format(p.y)+" · "+new Date(p.x).toLocaleTimeString();
+ };
+ el.onpointerleave=()=>{cross.style.display="none";tip.style.display="none"};
+}
+window.addEventListener("resize",()=>{if(S.history)drawCharts(S.history)});
+</script>
+</div></body></html>
