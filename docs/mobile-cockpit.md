@@ -11,7 +11,7 @@ The host setup installs and enables the nginx port-80 entrance. To add it to an 
 - Tap **Listen live** to continuously hear the Duck USB microphone on the phone. Tap **Stop listening** to stop immediately. This streams mono 24 kHz S16_LE PCM over HTTP, without a recording file or 30-second limit, and requires no phone microphone permission. The browser bounds its playback queue to catch up after a network stall.
 - Backgrounding or closing the page stops live listening. A disconnected stream releases the USB microphone. Audio operations are serialized: stop listening before sending an audio file or testing the speaker.
 - Settings include volume, speaker test, audio-file upload, and embedded Gamepad, Servo setup and Calibration pages. Opening/closing an inactive servo/calibration page does not change robot mode. Entering either setup remains explicit; their original safety guards apply.
-- **Torque off** is available in the driving view. When Duck is ready to walk, use the left joystick to move or strafe and the right joystick to turn. Release both joysticks to stop. Rotating the phone releases any active joystick input.
+- **Torque off** is available in the driving view.
 
 The **Talk to Duck** phone-recording entry and its microphone-permission setup have been removed. Live listening captures the Duck's microphone and plays it in the browser, so no phone microphone permission or Chrome secure-origin override is needed. Audio-file upload remains available in General settings. Live playback starts from the Listen live tap to unlock audio. Closing or hiding the page releases the Duck's microphone and screen wake lock. Fullscreen/wake lock availability depends on the browser; failure is shown without blocking the rest of the view.
 

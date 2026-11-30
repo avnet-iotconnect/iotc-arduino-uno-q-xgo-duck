@@ -5,8 +5,8 @@ XGO-Duck connects to [Avnet /IOTCONNECT](https://www.iotconnect.io/) with the
 It takes motion commands from a web dashboard hosted on AWS (or the /IOTCONNECT console) and publishes its status
 every 5 seconds.
 
-The Bluetooth gamepad, the browser cockpit and voice chat keep working.
-When the gamepad or cockpit is driving, cloud motion commands are refused until it lets go.
+If one of Luwu Dynamics' local controls (gamepad or browser cockpit) is driving, cloud motion commands are refused until
+it lets go.
 **Stop** and **Torque off** from the cloud always work.
 
 <img src="images/iotconnect-dashboard.png" alt="XGO-Duck /IOTCONNECT dashboard" width="800">

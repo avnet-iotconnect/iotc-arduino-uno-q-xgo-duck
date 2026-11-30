@@ -193,9 +193,9 @@ If downloads on the board remain slow, prepare dependencies on your computer and
 
 ## Phone discovery, Wi-Fi and binding
 
-An offline, unbound or cloud-check-failing board advertises a name such as **`XGO-DuckABCD`**, with a suffix from its persistent device ID. A screen, microphone or speaker is unnecessary. Sign into the matching client from the table, open Add Device, grant the platform's Bluetooth permissions and select the board.
+An offline, unbound or cloud-check-failing board advertises a name such as **`XGO-DuckABCD`**, with a suffix from its persistent device ID. A screen, microphone or speaker is unnecessary. To pair it with Luwu Dynamics' app, see their [xgoduck_runtime_arduino](https://github.com/LuwuDynamics/xgoduck_runtime_arduino) repository.
 
-Scan Wi-Fi and send the SSID/password. The existing BluFi service (FFFF / FF01 / FF02) carries Wi-Fi settings only. Open networks and WPA/WPA2 Personal credentials are supported; configure enterprise networks or captive portals separately in Linux. Successful provisioning returns the stable device ID, which the client binds to the account on **its own server**. Select an agent there. The board checks binding on **its locally selected cloud**, obtains MQTT credentials and starts chat/MCP.
+The existing BluFi service (FFFF / FF01 / FF02) carries Wi-Fi settings only. Open networks and WPA/WPA2 Personal credentials are supported; configure enterprise networks or captive portals separately in Linux. Successful provisioning returns the stable device ID, which the client binds to the account on **its own server**. Select an agent there. The board checks binding on **its locally selected cloud**, obtains MQTT credentials and starts chat/MCP.
 
 Advertising stops once the board is online and binding checks succeed, after an active phone setup session finishes. Wi-Fi loss reopens provisioning. Temporary cloud failures retain a known binding from the same endpoint and retry; they are not treated as an unbind. If the wrong client region was used, Wi-Fi may still connect while the selected cloud remains unbound. Use the matching client or explicitly change the board's region.
 
