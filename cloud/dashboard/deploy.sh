@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Deploys the XGO-Duck dashboard (see README.md) into your own AWS account:
-# an IAM role, a Lambda function, and an HTTP API in front of it. Safe to
-# re-run - each step checks whether its resource already exists and updates
-# it instead of failing.
+# Deploys the XGO-Duck dashboard's backend (see README.md) into your own AWS
+# account: an IAM role, a Lambda function, and an HTTP API in front of it. Safe
+# to re-run - each step checks whether its resource already exists and updates
+# it instead of failing. The page itself (dashboard.html) is published by GitHub
+# Pages, not by this script.
 #
 # Run this on a machine where `aws` is configured with your own credentials
 # (this repo/session never holds any).
@@ -19,6 +20,7 @@
 #   FUNCTION_NAME    default xgoduck-dashboard-api
 #   ROLE_NAME        default xgoduck-dashboard-lambda
 #   API_NAME         default xgoduck-dashboard
+#   PAGE_URL         where the API's / redirects (default: this repo's GitHub Pages)
 #
 # Usage:
 #   ./deploy.sh
@@ -31,6 +33,7 @@ AWS_REGION="${AWS_REGION:-us-east-1}"
 FUNCTION_NAME="${FUNCTION_NAME:-xgoduck-dashboard-api}"
 ROLE_NAME="${ROLE_NAME:-xgoduck-dashboard-lambda}"
 API_NAME="${API_NAME:-xgoduck-dashboard}"
+PAGE_URL="${PAGE_URL:-https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/}"
 
 command -v aws >/dev/null || { echo "aws CLI not found - install/configure it first" >&2; exit 1; }
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
@@ -52,7 +55,7 @@ ROLE_ARN=$(aws iam get-role --role-name "$ROLE_NAME" --query Role.Arn --output t
 # --- 2. package --------------------------------------------------------
 echo "== packaging"
 TMPZIP=$(mktemp -u /tmp/xgoduck-dashboard-XXXXXX.zip)
-zip -j "$TMPZIP" lambda_function.py iotc_client.py dashboard.html >/dev/null
+zip -j "$TMPZIP" lambda_function.py iotc_client.py >/dev/null
 echo "  $TMPZIP ($(du -h "$TMPZIP" | cut -f1))"
 
 # --- 3. Lambda -----------------------------------------------------------
@@ -61,6 +64,7 @@ ENV_JSON=$(python3 -c "
 import json
 env = {}
 env['TEMPLATE_CODE'] = '$TEMPLATE_CODE'
+env['PAGE_URL'] = '$PAGE_URL'
 print(json.dumps({'Variables': env}))
 ")
 if aws lambda get-function --function-name "$FUNCTION_NAME" --region "$AWS_REGION" >/dev/null 2>&1; then
@@ -110,6 +114,8 @@ aws lambda add-permission --function-name "$FUNCTION_NAME" --region "$AWS_REGION
 
 URL=$(aws apigatewayv2 get-api --api-id "$API_ID" --region "$AWS_REGION" --query ApiEndpoint --output text)
 echo
-echo "Done. Dashboard: $URL"
-echo "Anyone can open this URL and sign in with their own /IOTCONNECT solution key,"
-echo "environment, email and password - nothing was baked into this deployment."
+echo "Done. API: $URL/"
+echo "dashboard.html calls the API at its API_BASE constant. If that isn't $URL/,"
+echo "change API_BASE and push, so GitHub Pages publishes the page with it."
+echo "Each person signs in with their own /IOTCONNECT solution key, environment,"
+echo "email and password - nothing was baked into this deployment."

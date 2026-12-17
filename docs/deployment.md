@@ -13,7 +13,7 @@ If several XGO-Duck Apps are installed and none is the default App, the installe
 To roll back, hold Duck up, stop the new App, and set up the old one from its folder. This needs internet access:
 
 ```sh
-arduino-app-cli app stop /var/lib/arduino-app-cli/releases/xgoduck-iotconnect-1-0-0
+arduino-app-cli app stop /var/lib/arduino-app-cli/releases/xgoduck-iotconnect-1-1-0
 cd <old-app-folder>
 bash tools/install-ai-support.sh && sudo bash tools/router-2m.sh && arduino-app-cli app start "$PWD"
 ```
@@ -25,7 +25,7 @@ bash tools/install-ai-support.sh && sudo bash tools/router-2m.sh && arduino-app-
 | `The download is damaged` | Delete the ZIP and the extracted folder, and download again |
 | `... MB free. The installer needs ... MB` | Delete the ZIP and Apps you no longer use, then run `install.sh` again |
 | The install was interrupted | Run `install.sh` again |
-| `not answering on port 9527` | Run `arduino-app-cli app logs /var/lib/arduino-app-cli/releases/xgoduck-iotconnect-1-0-0` |
+| `not answering on port 9527` | Run `arduino-app-cli app logs /var/lib/arduino-app-cli/releases/xgoduck-iotconnect-1-1-0` |
 | `Port 80 is already in use` | Stop the other web server on the board, then run `install.sh` again |
 
 ## Building the Install ZIP
@@ -37,7 +37,8 @@ python3 installer/build.py
 ```
 
 It takes the runtime image, system packages and compiled STM32 firmware from Luwu Dynamics' 0.3.6 bundle, and adds this
-repository's App and the /IOTCONNECT SDK. The first build downloads the bundle (about 470 MB).
+repository's App, the /IOTCONNECT SDK, the file-upload, video and speech packages, and the Piper voice. Every download is
+pinned by SHA-256. The first build downloads the bundle (about 470 MB), the wheels (about 85 MB) and the voice (63 MB).
 It writes `dist/xgoduck-iotconnect-<version>.zip`.
 
 The build stops if the sketch has changed, because the bundled firmware would no longer match it, or if
@@ -45,3 +46,7 @@ The build stops if the sketch has changed, because the bundled firmware would no
 
 Install the ZIP on a UNO Q, upload it to `s3://avnetpublicaccess/`, and update the version in the README and on this page.
 Use a new version number for every upload.
+
+The ZIP redistributes unmodified GPL packages from PyPI: `piper-tts` (GPL-3.0-or-later, with espeak-ng) and the x264
+encoder bundled in `av` (GPL-2.0-or-later). Their licence texts are in the App's Python environment, under each
+package's `.dist-info` folder. The Piper voice is trained on the public-domain LJ Speech dataset.

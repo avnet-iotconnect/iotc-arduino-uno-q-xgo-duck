@@ -222,7 +222,7 @@
     "python/mouth_ipc.py": "4d3f19518f569f194ff5b2f0f488d7494e2b343e0151c601e27768ebe11da523",
     "python/no_audio.py": "f120b9eaefa361db3d1c0a78acfec45052fceaab13604c7cdf3d198536111231",
     "python/onboarding.py": "9549ab222a7b4a607f75da0915fc6022b8f47b29325541b34a21add457b93400",
-    "python/requirements.txt": "ee79b6de1d67fd49edf8f4f05b10bd2d9c08e711dea6399f09bc98310eb2bcbc",
+    "python/requirements.txt": "716cafab84775fe2a0050aabeb55c1f5797c220efa8784ef6156b13654201826",
     "python/usb_startup.py": "4d553730acda7a944c4f8af86ad044185d92415e769e5881b5becd9eb8031a52",
     "python/vendor/luwu_os/LICENSE": "ceb6e06c708f6ce983ea2be4adbb1b852ff29d807bd8980bc4bffc69b8a38186",
     "python/vendor/luwu_os/apps/ai/wakeword_manager.py": "800e178b31653180c50825ed65ced38b1599f662e5ce556921e2a4bdf8876a8d",
@@ -252,7 +252,7 @@
     "python/vendor/microduck_voice/__init__.py": "59e18e22c2c5da037ff0d2a8d06468c8f48dc514433fc67a23c117232465292c",
     "python/voice_application.py": "39f32836433e001f13252b7d4b1e2783a020ee9ee7696912a5aba8f7fa5dc856",
     "python/voice_config.py": "26390b182b5572db8606a44f4e08939a41a4f6f3bf884a33093d931bec6f1834",
-    "python/voice_media.py": "f4f937dec11dd1d5a1f62e1723ada7618482b25fb87bd6db6a2f06434288a466",
+    "python/voice_media.py": "067aa54d621bc92e7801ff32ad007d45231cc397311f420c9db9e79912416896",
     "python/voice_process.py": "41ffbf002e35a382cb721944e84abdda359b4c74192697333bc33b29c1fb1a01",
     "python/voice_supervisor.py": "ef48163e74a5a57c2b3e9010f69475b49814dfa770aa107bca13eb04369c8bc3",
     "sketch/src/vl53l5cx/LICENSE.md": "ef6aa872e1cec61f008808bc061d047bfdd83cbcf3da59c232c8a65f70303f63",
@@ -744,5 +744,13 @@
       "python/motion_access.py": "bd1ef2648197b5ab194cd81b7dc4f32416410e26cfc8c8aac26ab595b295c00d"
     },
     "integration": "Beak guard, pick grip hold and the place action. Every beak target passes through _guard_beak_locked: a beak that stays more than 3 degrees open of its closing target, above 4 degrees, without moving (by speed and by position) for 0.1 s is holding something, so it holds 5 degrees tighter than where it stopped until the target changes. With the servo position loop, that gap is what sets its drive and current. Pick also holds once the beak settles and applies the same rule when it finishes. Place reuses the pick model and phase: the beak keeps its grip on the way down, opens to 20 degrees between phase 0.4 and 0.55, and closes once Duck is back up. MotionAccess queues place like pick. Policies, sketch and wire ABI are unchanged."
+  },
+  "av_iotconnect_overlay": {
+    "previous_sha256": {
+      "python/voice_media.py": "f4f937dec11dd1d5a1f62e1723ada7618482b25fb87bd6db6a2f06434288a466",
+      "python/requirements.txt": "ee79b6de1d67fd49edf8f4f05b10bd2d9c08e711dea6399f09bc98310eb2bcbc"
+    },
+    "guide": "docs/iotconnect.md",
+    "integration": "Avnet /IOTCONNECT audio/video. The media service speaks with the offline Piper voice (python/local_tts.py) when no Doubao key is configured, so the cloud `say` command works without a Chinese cloud account. The cloud child reaches the camera and speaker only through the media HTTP API (python/cloud_media.py) and streams video with python/cloud_video.py. Motion, policies, sketch and wire ABI are unchanged."
   }
 }

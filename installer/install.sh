@@ -58,8 +58,8 @@ image_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["imag
 image_installed() {
     [ "$(docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}}' "$image" 2>/dev/null || true)" = "$image_id linux/arm64" ]
 }
-need_mb=700
-image_installed || need_mb=1800
+need_mb=950
+image_installed || need_mb=2050
 for place in /var/lib /home/arduino; do
     free_mb=$(df --output=avail -BM "$place" | tail -1 | tr -dc 0-9)
     [ "$free_mb" -ge "$need_mb" ] || die "$place has $free_mb MB free. The installer needs $need_mb MB."

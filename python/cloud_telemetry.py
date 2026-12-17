@@ -5,6 +5,8 @@
 """Flattens the motion process state into /IOTCONNECT telemetry (cloud/templates/xgoduck-template.json)."""
 from pathlib import Path
 
+from cloud_media import summarize as media_values
+
 SERVO_COUNT = 15
 THERMAL_ZONE = Path('/sys/class/thermal/thermal_zone0/temp')
 
@@ -39,8 +41,13 @@ def _rounded(value, digits):
     return round(value, digits) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
-def build(motion, control, front, voice, *, last_command, uptime_s, version, last_result='', cpu_temp_c=None):
-    """motion/control are the /state IPC halves, front is the /tof 'front' half, voice is voice /status."""
+def build(motion, control, front, voice, *, last_command, uptime_s, version, last_result='', cpu_temp_c=None,
+          media=None, snapshot=None, video=None):
+    """motion/control are the /state IPC halves, front is the /tof 'front' half, voice is voice /status.
+
+    media is the media service's /api/status, or None when it doesn't answer (its fields are then left out).
+    snapshot is the newest uploaded snapshot's file name, video the live stream state.
+    """
     missing = list(motion.get('missing_joint_ids') or [])
     has_feedback = motion.get('feedback_age_ms') is not None
     action = control.get('action') or {}
@@ -69,6 +76,10 @@ def build(motion, control, front, voice, *, last_command, uptime_s, version, las
         cpu_temp_c=cpu_temp_c,
         version=version or '',
         up=int(uptime_s),
+        snapshot=snapshot,
+        video=video,
     )
+    if media is not None:
+        values.update(media_values(media))
     # Unknown readings are left out rather than sent as zero.
     return {key: value for key, value in values.items() if value is not None}

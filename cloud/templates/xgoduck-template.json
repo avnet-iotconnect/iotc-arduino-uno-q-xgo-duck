@@ -142,6 +142,69 @@
    "description": "Seconds since the cloud link started",
    "unit": "s",
    "aggregateTypes": []
+  },
+  {
+   "name": "camera_ok",
+   "type": "INTEGER",
+   "description": "USB camera detected: 0 no, 1 yes",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "camera_on",
+   "type": "INTEGER",
+   "description": "Camera capturing: 0 off, 1 on",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "camera_fps",
+   "type": "DECIMAL",
+   "description": "Measured camera capture rate",
+   "unit": "fps",
+   "aggregateTypes": []
+  },
+  {
+   "name": "camera_light",
+   "type": "INTEGER",
+   "description": "Camera light: 0 off, 1 on. Absent if the camera has none",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "audio_ok",
+   "type": "INTEGER",
+   "description": "USB speaker and microphone detected: 0 no, 1 yes",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "volume",
+   "type": "INTEGER",
+   "description": "Speaker volume",
+   "unit": "%",
+   "aggregateTypes": []
+  },
+  {
+   "name": "audio_state",
+   "type": "STRING",
+   "description": "Speaker and microphone: idle, playing, recording, listening, synthesizing",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "snapshot",
+   "type": "STRING",
+   "description": "File name of the newest snapshot in Telemetry Files",
+   "unit": "",
+   "aggregateTypes": []
+  },
+  {
+   "name": "video",
+   "type": "STRING",
+   "description": "Live video: off, starting, waiting, live <viewers> or error. Absent without WebRTC",
+   "unit": "",
+   "aggregateTypes": []
   }
  ],
  "commands": [
@@ -293,6 +356,34 @@
    "isOTACommand": false
   },
   {
+   "name": "Say (speak up to 200 characters of English text)",
+   "command": "say",
+   "requiredParam": true,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Volume (speaker volume 0-100)",
+   "command": "volume",
+   "requiredParam": true,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Light (camera light on or off)",
+   "command": "light",
+   "requiredParam": true,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
+   "name": "Snapshot (upload a camera photo to Telemetry Files)",
+   "command": "snapshot",
+   "requiredParam": false,
+   "requiredAck": true,
+   "isOTACommand": false
+  },
+  {
    "name": "Status (summary returned in the ack)",
    "command": "status",
    "requiredParam": false,
@@ -305,7 +396,10 @@
  "properties": {
   "description": null,
   "dataFrequency": "5",
-  "fileSupport": false
+  "fileSupport": true,
+  "videoStreamResource": "2",
+  "videoStreamType": "2",
+  "autoStartVideoStream": false
  },
  "_meta": {
   "version": "2.0"

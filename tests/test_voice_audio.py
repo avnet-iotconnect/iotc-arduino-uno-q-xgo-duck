@@ -392,6 +392,25 @@ class AudioHandoffTest(unittest.TestCase):
             self.bench.audio_start('playing', cancel=cancel)
         self.assertFalse(self.gate.busy())
 
+    def test_say_without_doubao_uses_offline_voice_and_plays_it(self):
+        buffer = __import__('io').BytesIO()
+        with wave.open(buffer, 'wb') as audio:
+            audio.setparams((1, 2, 22050, 0, 'NONE', 'not compressed'))
+            audio.writeframes(b'\0\0' * 2205)
+        self.bench.tts_config = {}
+        played = threading.Event()
+        with patch('voice_media.usb_audio_cards', return_value=CARDS), \
+             patch('voice_media.local_tts.available', return_value=True), \
+             patch('voice_media.local_tts.synthesize', return_value=buffer.getvalue()) as synthesize, \
+             patch.object(self.bench, 'audio_start', side_effect=lambda *a, **k: played.set()) as start:
+            self.bench.tts_start('  Hello from Duck  ', 70)
+            self.assertTrue(played.wait(2))
+        synthesize.assert_called_once_with('Hello from Duck')
+        self.assertEqual(start.call_args.kwargs['source'], 'tts')
+        self.assertEqual((self.bench.dir / 'tts.wav').read_bytes(), buffer.getvalue())
+        with patch('voice_media.local_tts.available', return_value=False), self.assertRaises(ValueError):
+            self.bench.tts_start('Hello', 70)  # No Doubao key and no offline voice
+
     def test_duck_speaker_check_preserves_upload_and_volume_and_releases_audio(self):
         source = ROOT / 'python/assets/speaker-test.wav'
         original = source.read_bytes()

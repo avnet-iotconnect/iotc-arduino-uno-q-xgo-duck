@@ -79,6 +79,11 @@ label{display:block;font-size:.78rem;color:var(--text-secondary);margin:9px 0 4p
 .log div{padding:2px 0;border-bottom:1px solid var(--border)}
 .err{color:var(--critical)}.ok{color:var(--good)}.dim{color:var(--text-muted)}.warn{color:var(--warning)}
 .login{max-width:380px;margin:10vh auto}
+.say{display:flex;gap:8px}.say input{flex:1}
+.shot{margin-top:12px;border:1px solid var(--border);border-radius:10px;background:var(--page);min-height:60px;
+      display:flex;align-items:center;justify-content:center;overflow:hidden}
+.shot img{display:block;width:100%;height:auto}
+.shot p{margin:10px 12px;font-size:.82rem;color:var(--text-muted);text-align:center}
 .hidden{display:none}
 footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:center}
 </style></head><body><div class="wrap">
@@ -183,6 +188,43 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
    </div>
 
    <div class="two">
+    <div class="card">
+     <h2>Camera</h2>
+     <p class="sub" id="cam-sub">Snapshots go to the device's Telemetry Files in /IOTCONNECT.</p>
+     <div class="tiles">
+      <div class="tile"><small>Camera</small><b id="t-camera">&mdash;</b><span id="t-fps">&nbsp;</span></div>
+      <div class="tile"><small>Live video</small><b id="t-video">&mdash;</b><span id="t-video-note">&nbsp;</span></div>
+     </div>
+     <div class="row" style="margin-top:12px">
+      <button data-cmd="snapshot" title="Takes a photo and uploads it to Telemetry Files">Snapshot</button>
+      <button class="ghost" data-cmd="light" data-arg="on">Light on</button>
+      <button class="ghost" data-cmd="light" data-arg="off">Light off</button>
+     </div>
+     <div class="shot" id="shot"><p>No snapshot yet.</p></div>
+     <p class="hint">Live video plays in the /IOTCONNECT portal: open the duck's device page and start its video stream.</p>
+    </div>
+    <div class="card">
+     <h2>Speaker</h2>
+     <p class="sub" id="audio-sub">Speech is generated on the duck, without internet.</p>
+     <div class="tiles">
+      <div class="tile"><small>Speaker</small><b id="t-audio">&mdash;</b><span id="t-audio-state">&nbsp;</span></div>
+      <div class="tile"><small>Volume</small><b id="t-volume">&mdash;</b><span>&nbsp;</span></div>
+     </div>
+     <label for="saytext">Say (English, up to 200 characters)</label>
+     <div class="say"><input id="saytext" maxlength="200" placeholder="Hello! I'm XGO-Duck."><button id="saybtn">Speak</button></div>
+     <label for="volume">Volume <span id="volume-value" class="dim"></span></label>
+     <div class="say"><input id="volume" type="range" min="0" max="100" step="5" value="70"><button class="ghost" id="volumebtn">Set</button></div>
+     <h2 style="margin-top:16px">Sounds</h2>
+     <div class="row">
+      <button class="ghost" data-cmd="quack" data-arg="greet">Greet</button>
+      <button class="ghost" data-cmd="quack" data-arg="inquire">Inquire</button>
+      <button class="ghost" data-cmd="quack" data-arg="chirp">Chirp</button>
+      <button class="ghost" data-cmd="quack" data-arg="wheee">Wheee</button>
+     </div>
+    </div>
+   </div>
+
+   <div class="two">
     <div class="card"><h2>Battery (V)</h2><p class="sub">Last 10 minutes</p><div class="chart" id="c-battery"></div></div>
     <div class="card"><h2>Tilt (&deg;)</h2><p class="sub">Last 10 minutes, sampled every 5 s</p><div class="chart" id="c-tilt"></div></div>
    </div>
@@ -203,6 +245,9 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const PLATFORM="aws";
+// The backend (lambda_function.py, deployed with deploy.sh). GitHub Pages serves this page.
+// Fixed here on purpose: a link must not be able to send the sign-in form somewhere else.
+const API_BASE="https://g8k0vqrnqf.execute-api.us-east-1.amazonaws.com/";
 const LIVE_S=20;  // telemetry every 5 s (python/cloud_process.py)
 const S={token:null,solutionKey:null,env:null,devices:[],device:null,
         commands:{},cmdsByTpl:{},poll:null,booting:false,seenResult:null};
@@ -232,7 +277,7 @@ async function api(p,o){
  if(S.solutionKey)o.headers["X-Iotc-Solution-Key"]=S.solutionKey;
  if(S.env)o.headers["X-Iotc-Env"]=S.env;
  o.headers["X-Iotc-Pf"]=PLATFORM;
- const r=await fetch("api/dash/"+p,o);
+ const r=await fetch(API_BASE+"api/dash/"+p,o);
  const j=await r.json().catch(()=>({error:"bad response"}));
  if(!r.ok)throw new Error(j.error||("HTTP "+r.status));
  return j;
@@ -281,7 +326,7 @@ async function boot(){
  if(!S.poll)S.poll=setInterval(refresh,3000);
 }
 function selectDevice(i){
- S.device=S.devices[i];S.commands=S.cmdsByTpl[S.device.templateGuid]||{};S.seenResult=null;S.history=null;
+ S.device=S.devices[i];S.commands=S.cmdsByTpl[S.device.templateGuid]||{};S.seenResult=null;S.history=null;S.shotKey=null;
  $("devsel").value=String(i);
  log("viewing <b>"+esc(S.device.uniqueId)+"</b>","ok");
  refresh();
@@ -327,6 +372,17 @@ document.querySelectorAll("[data-travel]").forEach(btn=>{
  });
 });
 
+$("volume").oninput=()=>{$("volume-value").textContent=$("volume").value+"%"};
+$("volume").oninput();
+$("volumebtn").onclick=()=>withBusy($("volumebtn"),()=>send("volume",$("volume").value));
+$("saybtn").onclick=()=>withBusy($("saybtn"),()=>{
+ const text=$("saytext").value.trim().replace(/\s+/g," ");
+ if(!text)throw new Error("Type something for Duck to say.");
+ if(text.length>200)throw new Error("Say takes up to 200 characters.");
+ return send("say",text);
+});
+$("saytext").onkeydown=e=>{if(e.key==="Enter")$("saybtn").click()};
+
 /* ---------- telemetry ---------- */
 const OWNER_NAMES={web:"idle",cockpit:"cockpit",gamepad:"gamepad",voice:"voice",cloud:"cloud"};
 function setText(id,text){$(id).textContent=text??"—";}
@@ -344,8 +400,10 @@ async function refresh(){
  if(t.latest)renderStatus(t.latest,t.time,isLive);
  S.history=t.history||[];
  drawCharts(S.history);
+ renderSnapshot(t.latest,t.snapshot_url);
 }
 function renderStatus(v,time,isLive){
+ renderAV(v);
  $("statustime").textContent=(isLive?"Updated ":"Last report ")+(time?new Date(time.slice(0,19)+"Z").toLocaleTimeString():"");
  setText("t-posture",v.posture);
  setText("t-action",v.action||"no queued action");
@@ -369,6 +427,35 @@ function renderStatus(v,time,isLive){
   log("duck: <b>"+esc(v.cmd)+"</b> &rarr; "+esc(v.cmd_result),v.cmd_result.startsWith("ok")?"ok":"err");
  }
  S.seenResult=key;
+}
+function renderAV(v){
+ if(v.camera_ok==null){
+  setText("t-camera","n/a");setText("t-fps","update the duck for A/V");
+ }else{
+  setText("t-camera",!v.camera_ok?"not found":v.camera_on?"on":"idle");
+  setText("t-fps",v.camera_on&&v.camera_fps?Number(v.camera_fps).toFixed(1)+" fps":
+   v.camera_light!=null?"light "+(v.camera_light?"on":"off"):"\u00a0");
+ }
+ const video=String(v.video||"");
+ setText("t-video",!v.video?"n/a":video.startsWith("live")?"live":video.startsWith("error")?"error":video);
+ setText("t-video-note",!v.video?"no WebRTC on this device":video.startsWith("live")?
+  video.split(" ")[1]+" viewer(s)":video.startsWith("error")?video.slice(7):"\u00a0");
+ setText("t-audio",v.audio_ok==null?"n/a":v.audio_ok?"ready":"not found");
+ setText("t-audio-state",v.audio_state||"\u00a0");
+ setText("t-volume",v.volume!=null?v.volume+"%":null);
+}
+function renderSnapshot(v,url){
+ const name=v&&v.snapshot;
+ const key=(name||"")+"|"+(url||"");
+ if(key===S.shotKey)return;
+ S.shotKey=key;
+ const box=$("shot");
+ if(url){
+  box.innerHTML="";const img=document.createElement("img");img.alt="Newest snapshot";img.src=url;box.appendChild(img);
+ }else if(name){
+  box.innerHTML='<p>Newest snapshot: <b>'+esc(name)+'</b><br>Open the duck\'s device page in /IOTCONNECT, '
+   +'then the <b>Telemetry Files</b> tab, to view it.</p>';
+ }else box.innerHTML="<p>No snapshot yet.</p>";
 }
 function formatAge(s){
  s=Math.round(s);

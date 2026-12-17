@@ -35,15 +35,9 @@ The robot kit is sold by Luwu Dynamics: **[buy the XGO-Duck electronics kit with
 The Arduino UNO Q is not included in the kit.
 
 > [!NOTE]
-> XGO-Duck's recently added audio/video (A/V) features (the microphones, speakers and camera) are not part of this
-> version of the demo. The code contains early, untested A/V features, which will be more fully developed in the near
-> future. They are not part of the /IOTCONNECT dashboard, which is the primary way to control this demo.
->
 > When ordering, choose the **A/V version** of the kit and 3D-print the [V5 AUDIO VIDEO parts](https://github.com/LuwuDynamics/xgoduck_hardware/tree/master/structure/V5_AUDIO_VIDEO_).
-> That updated version works with this code, but its A/V features won't be fully live yet.
->
-> The /IOTCONNECT team is currently upgrading this demo to the A/V kit. This repository will be updated with those
-> features afterwards, so your XGO-Duck can receive them as a software upgrade in the near future.
+> Its camera, speaker and microphones are part of this demo: from /IOTCONNECT, Duck takes camera snapshots, streams
+> live video, speaks typed text and plays sounds. A duck without the A/V parts still runs everything else.
 
 ## Powered by the Arduino UNO Q
 
@@ -57,7 +51,7 @@ The UNO Q puts two processors on one UNO-sized board, and Duck uses both.
 | --- | --- | --- |
 | Chip | Qualcomm Dragonwing QRB2210, quad-core Arm Cortex-A53 at 2.0 GHz | STM32U585, Arm Cortex-M33 at up to 160 MHz |
 | Software | Debian Linux, running Python in an Arduino App | Arduino sketch on Zephyr OS |
-| Job in this demo | Motion AI, web interface and /IOTCONNECT | Servo bus, IMU and distance sensor |
+| Job in this demo | Motion AI, web interface, /IOTCONNECT, camera, speech and video | Servo bus, IMU and distance sensor |
 | Timing | A new movement decision 50 times a second | Servo and IMU loop 100 times a second |
 
 The two sides exchange sensor readings and joint targets over Arduino's **Bridge**.
@@ -65,17 +59,17 @@ Linux can be busy with the cloud or web pages without holding up the microcontro
 
 | UNO Q capability | How Duck uses it |
 | --- | --- |
-| AI on the board | Eight neural network policies (walk, sit and stand, get up, pick, kick left and right, tumble and roller) run on the Linux CPU with ONNX Runtime. Walking and balancing need no cloud connection |
+| AI on the board | Eight neural network policies (walk, sit and stand, get up, pick, kick left and right, tumble and roller) run on the Linux CPU with ONNX Runtime. Walking and balancing need no cloud connection. A neural text-to-speech voice runs on the same CPU, also without the cloud |
 | Real-time control | The sketch drives 15 serial bus servos and reads the 6-axis IMU |
-| Wi-Fi | /IOTCONNECT telemetry and commands, and the local setup and calibration pages |
-| USB host | Connects the A/V kit's USB microphone, speaker and camera (early and untested in this demo) |
+| Wi-Fi | /IOTCONNECT telemetry, commands, snapshot uploads and live WebRTC video, and the local setup and calibration pages |
+| USB host | Connects the A/V kit's USB microphone, speaker and camera |
 | Qwiic connector | VL53L5CX distance sensor, plugged straight into the board (optional) |
 | Full Linux | The motion and /IOTCONNECT software run as separate processes, so a cloud crash doesn't take down motion |
 | Arduino App Lab | The Python code, the sketch and the web pages install and start as one App |
 
 Duck is controlled from the /IOTCONNECT dashboard. It does not need a display.
 
-Prepare an Arduino UNO Q running official Debian 13, a carrier board, a USB data cable, a battery and servos. A VL53L5CX ToF sensor on the onboard Qwiic port is optional. The USB microphone, speaker and camera are only used by the early A/V features.
+Prepare an Arduino UNO Q running official Debian 13, a carrier board, a USB data cable, a battery and servos. A VL53L5CX ToF sensor on the onboard Qwiic port is optional. The A/V kit's USB microphone, speaker and camera are optional; without them, the camera and speaker commands report that the device is missing.
 
 The first seven steps follow the official developer guide, with this repository’s installer.
 
@@ -84,7 +78,7 @@ The first seven steps follow the official developer guide, with this repository�
 | Path | Contents |
 | --- | --- |
 | `app.yaml`, [python/](python/), [sketch/](sketch/), [assets/](assets/) | The XGO-Duck AI App: Linux motion and voice processes, STM32 sketch and web pages |
-| [cloud/](cloud/README.md) | /IOTCONNECT device template, provisioning scripts and the AWS-hosted control dashboard |
+| [cloud/](cloud/README.md) | /IOTCONNECT device template, provisioning scripts and the web control dashboard |
 | [installer/](installer/) | Builds the install ZIP |
 | [tools/](tools/), [tests/](tests/), [docs/](docs/) | Setup tools, tests and reference documents |
 
@@ -108,16 +102,16 @@ Connect to the board over Wi-Fi SSH, not USB, because the install restarts the b
 ssh arduino@<board-ip>
 ```
 
-Then download and run the installer on the board. It needs about 2.8 GB of free space.
+Then download and run the installer on the board. It needs about 3.3 GB of free space.
 
 ```sh
-curl -fLO https://avnetpublicaccess.s3.us-east-1.amazonaws.com/xgoduck-iotconnect-1.0.0.zip
-python3 -m zipfile -e xgoduck-iotconnect-1.0.0.zip .
-bash xgoduck-iotconnect-1.0.0/install.sh
+curl -fLO https://avnetpublicaccess.s3.us-east-1.amazonaws.com/xgoduck-iotconnect-1.1.0.zip
+python3 -m zipfile -e xgoduck-iotconnect-1.1.0.zip .
+bash xgoduck-iotconnect-1.1.0/install.sh
 ```
 
-Enter the board's password when asked. The ZIP (466 MB) contains everything the board needs: the App with /IOTCONNECT,
-the STM32 firmware and all dependencies. The installer also sets Duck to start by itself at power-on.
+Enter the board's password when asked. The ZIP (608 MB) contains everything the board needs: the App with /IOTCONNECT,
+the STM32 firmware, the offline speech voice and all dependencies. The installer also sets Duck to start by itself at power-on.
 
 **Already have an XGO-Duck App installed?** Run the same commands, and hold Duck up when the installer asks.
 Calibration, settings and the /IOTCONNECT certificate are kept. See [Updating and rollback](docs/deployment.md).
@@ -158,17 +152,17 @@ Open `http://<board-ip>:9527/` and check that all **15/15** servos are online. S
 
 ## 8. Connect to /IOTCONNECT
 
-Duck takes commands from [Avnet /IOTCONNECT](https://www.iotconnect.io/) and publish its status as telemetry.
-A web dashboard hosted on AWS drives it from anywhere: stand, sit, walk, turn, kick, pick, place and tumble, with live
-battery and tilt readings.
+Duck takes commands from [Avnet /IOTCONNECT](https://www.iotconnect.io/) and publishes its status as telemetry.
+A [web dashboard](https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/) drives it from anywhere: stand, sit, walk, turn, kick, pick, place and tumble, with live
+battery and tilt readings. With the A/V kit it also takes camera snapshots, speaks what you type, plays duck calls and
+streams live video to the /IOTCONNECT portal.
 
 Follow [docs/iotconnect.md](docs/iotconnect.md) to create the device, install its certificate and open the dashboard.
 
 ## Everyday use
 
 - **Interface language:** Opening or refreshing follows the accessing browser’s system language: Chinese for Chinese locales, English otherwise. The language button changes only the current page.
-- **Audio check (early, untested A/V feature):** Under Live audio, Test speaker plays about three seconds of synthesized duck calls; tap again to stop. Listen live plays Duck’s microphone on your phone/computer.
-- **Audio/video (early, untested A/V feature):** start or stop the camera, control its light, save photos and listen live to Duck's microphone from the cockpit.
+- **Audio and camera on the local page:** under Live audio, Test speaker plays about three seconds of synthesized duck calls; tap again to stop. Listen live plays Duck’s microphone on your phone/computer. The cockpit also starts or stops the camera, controls its light and saves photos. From the cloud, use the dashboard's Camera and Speaker panels instead.
 - Duck starts by itself at power-on. Once it has a Wi-Fi IP address, the UNO Q LED matrix shows the last part of the address for about one minute. For example, `192.168.31.20` appears as `20`.
 - On power-up, Duck tries USB Host for up to 5 seconds of device detection. It keeps Host if a USB camera or audio device is detected and switches to Device otherwise. For accessories plugged in after boot, use the **USB Host** switch at the top of the cockpit over Wi-Fi after stopping Duck. Switching interrupts the current USB connection.
 - The cockpit displays an 8×8 distance map with a working ToF sensor. Forward travel slows within 15 cm and stops at 10 cm by default. If ToF is absent or offline, you can issue a new forward command without distance-based avoidance. Stale or invalid readings while the sensor reports ranging still pause forward travel. [Avoidance settings](docs/forward-avoidance.md)

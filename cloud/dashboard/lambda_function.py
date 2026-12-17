@@ -12,13 +12,14 @@
 # deployment works for anyone with their own /IOTCONNECT account.
 #
 # Routes (HTTP API, payload v2):
-#   GET  /  /dashboard.html          serves the page (same origin as the API,
-#                                     so the browser's fetch() needs no CORS)
+#   GET  /                           redirects to the page on GitHub Pages (PAGE_URL),
+#                                     which calls these routes cross-origin (CORS)
 #   POST /api/dash/login             {email,password,solutionKey,env,pf} -> {token}
 #   GET  /api/dash/bootstrap         devices + their command GUIDs
 #   GET  /api/dash/telemetry?guid=&duid=   newest duck telemetry message, its age
-#                                     (the "live" indicator) and the last 10 minutes
-#                                     of battery/tilt/ToF for the charts
+#                                     (the "live" indicator), the last 10 minutes
+#                                     of battery/tilt/ToF for the charts, and the
+#                                     newest snapshot's link if the history has one
 #   POST /api/dash/command           {deviceGuid,commandGuid,value} -> send
 # Every route past /login also needs the X-Iotc-Solution-Key/X-Iotc-Env/
 # X-Iotc-Pf headers (see api() in dashboard.html).
@@ -36,6 +37,8 @@ from iotc_client import Client, IoTConnectError
 # The code is the same in every account, unlike the template's GUID.
 # Only devices on this template are listed. Set it to "" to list every device.
 TEMPLATE_CODE = os.environ.get("TEMPLATE_CODE", "xgoduck")
+# Where GET / sends browsers: the page, published from cloud/dashboard/ by .github/workflows/pages.yml.
+PAGE_URL = os.environ.get("PAGE_URL", "https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/")
 
 # discover() returns the same URLs for as long as a (solution key, env, pf)
 # is valid, so it's cached per warm Lambda instance instead of being repeated
@@ -90,10 +93,13 @@ def telemetry_base(c):
     return c.urls.get("telemetryBaseUrl") or c.urls["deviceBaseUrl"].replace("device", "telemetry")
 
 
-def resp(code, body, ctype="application/json"):
+def resp(code, body, ctype="application/json", headers=None):
     return {"statusCode": code,
             "headers": {"Content-Type": ctype,
+                        # No cookies: the page sends its token in Authorization, so "*" exposes nothing.
                         "Access-Control-Allow-Origin": "*",
+                        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+                        **(headers or {}),
                         "Access-Control-Allow-Headers":
                             "Content-Type, Authorization, X-Iotc-Solution-Key, X-Iotc-Env, X-Iotc-Pf"},
             "body": body if isinstance(body, str) else json.dumps(body)}
@@ -118,26 +124,42 @@ def telemetry_window(c, guid, duid):
     path = "/Telemetry/attribute-history/device/%s/from/%s/to/%s" % (
         urllib.parse.quote(duid, safe=""), urllib.parse.quote(from_str, safe=""),
         urllib.parse.quote(now.strftime(API_DATETIME_FORMAT), safe=""))
-    raw = c._req("GET", telemetry_base(c) + path)
-    feed = []
-    if isinstance(raw, list):
-        feed = raw
-    elif isinstance(raw, dict):
-        data = raw.get("data")
-        for candidate in (raw.get("feed"), data.get("feed") if isinstance(data, dict) else None, data):
-            if isinstance(candidate, list):
-                feed = candidate
-                break
+    feed = feed_of(c._req("GET", telemetry_base(c) + path))
+    snapshot = snapshot_link(feed)
     messages = sorted(((item.get("dTime") or "", item["attr"]) for item in feed
                        if isinstance(item.get("attr"), dict) and TELEMETRY_MARKER in item["attr"]),
                       key=lambda m: m[0])
     if messages:
         stamp, latest = messages[-1]
         history = [dict({k: attr.get(k) for k in HISTORY_FIELDS}, t=t) for t, attr in messages]
-        return stamp, latest, history
+        return stamp, latest, history, snapshot
     # Nothing in the history window: fall back to the latest-value endpoint for the age only.
     rows = c._req("GET", telemetry_base(c) + "/Telemetry/device/" + guid).get("data", [])
-    return max((r.get("deviceUpdatedDate") or "" for r in rows), default="") or None, None, []
+    return max((r.get("deviceUpdatedDate") or "" for r in rows), default="") or None, None, [], snapshot
+
+
+def feed_of(raw):
+    if isinstance(raw, list):
+        return raw
+    if isinstance(raw, dict):
+        data = raw.get("data")
+        for candidate in (raw.get("feed"), data.get("feed") if isinstance(data, dict) else None, data):
+            if isinstance(candidate, list):
+                return candidate
+    return []
+
+
+def snapshot_link(feed):
+    """Newest file-upload record with a full https link, if the history includes those records.
+
+    A snapshot (python/cloud_process.py) goes to Telemetry Files as {"url": ..., "cf": "snapshot"}.
+    Whether attribute-history returns that record, and with a signed link, isn't documented,
+    so the page falls back to pointing at the portal's Telemetry Files tab.
+    """
+    links = sorted((item.get("dTime") or "", item["attr"]["url"]) for item in feed
+                   if isinstance(item.get("attr"), dict) and isinstance(item["attr"].get("url"), str)
+                   and item["attr"]["url"].startswith("https://"))
+    return links[-1][1] if links else None
 
 
 def dash(event, path, headers, body_raw):
@@ -190,9 +212,9 @@ def dash(event, path, headers, body_raw):
         guid, duid = qs.get("guid") or "", qs.get("duid") or ""
         if not guid or not duid:
             return resp(400, {"error": "guid and duid are required"})
-        stamp, latest, history = telemetry_window(c, guid, duid)
+        stamp, latest, history, snapshot = telemetry_window(c, guid, duid)
         return resp(200, {"age_s": age_seconds(stamp) if stamp else None, "time": stamp,
-                          "latest": latest, "history": history})
+                          "latest": latest, "history": history, "snapshot_url": snapshot})
 
     if path.endswith("/command"):
         b = json.loads(body_raw or "{}")
@@ -213,11 +235,8 @@ def lambda_handler(event, context):
     if method == "OPTIONS":
         return resp(200, "")
     if method == "GET" and path in ("/", "/dashboard", "/dashboard.html"):
-        try:
-            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard.html")) as f:
-                return resp(200, f.read(), "text/html; charset=utf-8")
-        except OSError:
-            return resp(500, {"error": "dashboard.html missing from deployment"})
+        # The page moved to GitHub Pages; keep old bookmarks working.
+        return resp(302, "", "text/plain", {"Location": PAGE_URL})
     if "/api/dash/" in path:
         hdrs = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
         try:

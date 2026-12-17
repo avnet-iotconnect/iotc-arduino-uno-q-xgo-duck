@@ -12,6 +12,7 @@ import wave
 from app_paths import ROOT, PRIVATE
 from audio_devices import prepare_capture, select_audio, usb_audio_cards
 from duck_sound import KINDS, sound_pcm
+import local_tts
 
 BENCH_DIR = ROOT / 'tools/device-test'
 sys.path.insert(0, str(BENCH_DIR))
@@ -168,11 +169,34 @@ class MediaBench(legacy.Bench):
             if token is not None:
                 self.gate.release(token)
 
+    def tts_start(self, text, volume):
+        # Without a Doubao key, speak with the offline Piper voice (the /IOTCONNECT `say` command).
+        if self.tts_config or not local_tts.available():
+            return super().tts_start(text, volume)
+        if not isinstance(text, str) or not 1 <= len(text.strip()) <= 200:
+            raise ValueError('Enter 1 to 200 characters.')
+        volume = int(volume)
+        if not 0 <= volume <= 100:
+            raise ValueError('Volume must be 0 to 100%.')
+        with self.lock:
+            if self.audio or self.tts_busy:
+                raise ValueError('Audio is busy. Stop the current task first.')
+            self.audio_card()
+            self.tts_busy = True
+            self.tts_cancel = threading.Event()
+            self.tts_error = ''
+            self.audio_started = time.monotonic()
+            threading.Thread(target=self.tts_worker, args=(text.strip(), volume, self.tts_cancel),
+                             daemon=True).start()
+
     def tts_worker(self, text, volume, cancel):
         # Keep the original synthesis API, but do not hold its mutex while
         # requesting the chat process's asynchronous audio handoff.
         try:
-            data = legacy.doubao.synthesize(self.tts_config, text, cancel)
+            if self.tts_config:
+                data = legacy.doubao.synthesize(self.tts_config, text, cancel)
+            else:
+                data = local_tts.synthesize(text)
             info = legacy.wav_info(data)
             with self.lock:
                 if cancel.is_set() or self.closed:

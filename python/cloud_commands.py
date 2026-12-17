@@ -17,6 +17,7 @@ HEAD_LIMIT_DEG = 28.  # MotionAccess allows 0.5 rad per head axis
 MOUTH_LIMIT_DEG = 30.
 LOOK_TURN_DEG = 17.  # Same 0.3 rad as the cockpit's head presets
 QUACK_KINDS = ('alarm', 'greet', 'inquire', 'peck', 'chirp', 'coo', 'wheee')
+SAY_MAX_CHARS = 200  # The media service's speech limit
 
 # (twist axis, sign, full-speed value) for each timed travel command.
 TRAVEL = {
@@ -47,6 +48,10 @@ USAGE = {
     'mouth': 'mouth degrees 0-30',
     'walking-mode': 'walking-mode walk|roller',
     'quack': 'quack ' + '|'.join(QUACK_KINDS),
+    'say': f'say text, 1-{SAY_MAX_CHARS} characters',
+    'volume': 'volume 0-100',
+    'light': 'light on|off',
+    'snapshot': 'snapshot',
     'status': 'status',
 }
 
@@ -70,7 +75,8 @@ def _seconds(args, index):
 
 
 def translate(name, args):
-    """Returns ('action', body) for MotionAccess.start_action, ('quack', kind), or ('status', None).
+    """Returns ('action', body) for MotionAccess.start_action, ('quack', kind), ('media', (operation, value)),
+    ('snapshot', None) or ('status', None).
 
     Raises CommandError with the usage text when the command or its arguments are invalid.
     """
@@ -132,9 +138,22 @@ def _translate(name, args):
         if len(args) != 1 or args[0] not in QUACK_KINDS:
             raise CommandError('unknown sound')
         return 'quack', args[0]
+    if name == 'say':
+        text = ' '.join(args).strip()
+        if not 1 <= len(text) <= SAY_MAX_CHARS:
+            raise CommandError(f'expected 1-{SAY_MAX_CHARS} characters')
+        return 'media', ('say', text)
+    if name == 'volume':
+        if len(args) != 1:
+            raise CommandError('expected 1 value')
+        return 'media', ('volume', int(_number(args[0], 0, 100, 'volume')))
+    if name == 'light':
+        if args not in (['on'], ['off']):
+            raise CommandError('expected on or off')
+        return 'media', ('light', args[0] == 'on')
     if args:
         raise CommandError('takes no arguments')
-    return 'status', None
+    return name, None
 
 
 def describe_result(result):
