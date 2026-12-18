@@ -27,13 +27,18 @@ const strings={
     unloaded:'All servos are unloaded. Use the reference photos to position Duck.',
     closed:'Calibration closed. All servos are unloaded.',
     unifiedTitle:'Unified calibration',
-    unifiedSequence:'Servo centers → IMU → Default pose check',
+    unifiedSequence:'Servo centers → Neck (ID 30) → IMU → Default pose check',
+    neckTitle:'Calibrate the neck servo (ID 30) separately',neckStart:'Calibrate ID 30',
+    neckInstruction:'With the servos unloaded, position the neck parallel to the torso as shown. Click Calibrate ID 30, then click Unload all before calibrating the IMU.',
+    neckPhoto:'ID 30 neck calibration pose',encoder:'Encoder {value}',
+    neckWorking:'Setting the center of ID 30…',neckSaved:'ID 30 is holding its saved center. Click Unload all, then calibrate the IMU.',
+    neckUnloadFirst:'Click Unload all before calibrating the neck.',neckOffline:'Waiting for live feedback from servo ID 30.',
     unifiedPose:'Set the servo centers',photoNumber:'Photo {number}',
     unifiedPoseWarning:'Unload the servos before moving the joints by hand. Keep wires clear of the gaps between the legs and body.',
     completeCalibration:'Calibrate all 15 servos',
     unifiedWorking:'Calibrating the servo centers. Keep Duck in the calibration pose.',
     unifiedRetry:'Retrying servo calibration ({retry}/{max_retries}). Keep Duck in the calibration pose.',
-    unifiedSaved:'All 15 servo centers saved. Continue with IMU calibration below.',
+    unifiedSaved:'All 15 servo centers saved. Click Unload all, then position the neck for the separate ID 30 calibration below.',
     unifiedExhausted:'Servo calibration still could not finish after {retries} automatic retries.',
     unifiedCheckHardware:'Fully charge the battery, turn off Duck and check that the servo cables are secure, then rerun servo calibration.',
     unifiedUnloadFirst:'Unload all servos before unified calibration.',
@@ -90,13 +95,18 @@ const strings={
     unloaded:'所有舵机已卸力。请按参考图摆放小鸭。',
     closed:'标定已关闭，所有舵机已卸力。',
     unifiedTitle:'统一标定',
-    unifiedSequence:'舵机中位 → IMU → 检查默认姿势',
+    unifiedSequence:'舵机中位 → 颈部（30 号）→ IMU → 检查默认姿势',
+    neckTitle:'单独标定 30 号颈部舵机',neckStart:'标定 30 号舵机',
+    neckInstruction:'确认舵机已卸力，按图将脖子摆到与躯干平行，再点「标定 30 号舵机」。标定后点「全部卸力」，再继续标定 IMU。',
+    neckPhoto:'30 号颈部舵机标定姿态',encoder:'编码器 {value}',
+    neckWorking:'正在设置 30 号舵机中位…',neckSaved:'30 号舵机已标定，正在保持中位。请点「全部卸力」，再标定 IMU。',
+    neckUnloadFirst:'请先点「全部卸力」，再标定脖子。',neckOffline:'正在等待 30 号舵机的实时反馈。',
     unifiedPose:'舵机中位标定',photoNumber:'图 {number}',
     unifiedPoseWarning:'手动摆位前先确认舵机已卸力。拨开线束，以免被腿和躯干夹住。',
     completeCalibration:'标定 15 个舵机',
     unifiedWorking:'正在标定舵机，请保持小鸭的标定姿势。',
     unifiedRetry:'正在自动重试（{retry}/{max_retries}）。请保持小鸭的标定姿势。',
-    unifiedSaved:'15 个舵机的中位已保存。请继续标定 IMU。',
+    unifiedSaved:'15 个舵机的中位已保存。请点「全部卸力」，再按下方说明单独标定 30 号颈部舵机。',
     unifiedExhausted:'自动重试 {retries} 次后仍未完成标定。',
     unifiedCheckHardware:'请把电池充满，关机检查舵机线是否插紧，再重新标定。',
     unifiedUnloadFirst:'统一标定前，请先让所有舵机卸力。',
@@ -208,12 +218,12 @@ function renderUnified(){
 let note={key:'entering'}, statusBusy=false, active=false, fresh=false, epoch=0;
 let robotStatus=null, presentMask=0, held=Array(MOTOR_COUNT).fill(false);
 let sessionBusy=false, enterRequest=null, unifiedBusy=false;
-let unifiedNotice=null;
+let unifiedNotice=null, neckBusy=false, neckNotice=null;
 let imuState=null, imuRequest=null, imuError=null;
 let poseRequest=null, posePreview=false, poseNotice=null;
 
 const imuBusy=()=>Boolean(imuRequest||imuState?.active);
-const calibrationBusy=()=>sessionBusy||unifiedBusy||imuBusy();
+const calibrationBusy=()=>sessionBusy||unifiedBusy||neckBusy||imuBusy();
 const feedbackReady=()=>fresh&&Number.isFinite(robotStatus?.feedback_age_ms)&&robotStatus.feedback_age_ms<150;
 const servosEnabled=()=>Boolean(robotStatus?.enabled);
 const calibrationHolding=()=>servosEnabled()||held.some(Boolean);
@@ -231,11 +241,23 @@ function unifiedBlockReason(){
     ||(calibrationHolding()?'unifiedUnloadFirst':'')
     ||(presentMask!==ALL_MASK?'unifiedAllOnline':'');
 }
+const NECK_ID=30;
+function neckIndex(){
+  const motors=robotStatus?.motors;
+  return Array.isArray(motors)?motors.indexOf(NECK_ID):10;
+}
+function neckBlockReason(){
+  const index=neckIndex();
+  return calibrationBlockReason()
+    ||(held[index]?'neckSaved':'')
+    ||(calibrationHolding()?'neckUnloadFirst':'')
+    ||(!(presentMask&(1<<index))?'neckOffline':'');
+}
 function imuBlockReason(){
   if(!fresh)return 'imuWaiting';
   if(!imuState)return 'imuUnavailable';
   if(!feedbackReady()||!robotStatus.imu_ok)return 'imuNoFeedback';
-  if(sessionBusy||unifiedBusy)return 'imuWaitForServo';
+  if(sessionBusy||unifiedBusy||neckBusy)return 'imuWaitForServo';
   if(!active)return 'imuEnterFirst';
   if(!robotStatus.mcu_calibrating)return 'mcuWaiting';
   if(calibrationHolding())return 'imuUnloadFirst';
@@ -291,7 +313,18 @@ function refreshPose(){
   const failed=Boolean(poseNotice?.error||poseNotice?.key==='poseArmFailed');
   renderStatus('pose-status',message,holding?'saved':failed?'error':'');
 }
+function refreshNeck(){
+  const blocked=neckBlockReason(), index=neckIndex();
+  $('neck-start').disabled=Boolean(blocked);
+  $('neck-unload').hidden=!(active&&calibrationHolding());
+  const value=presentMask&(1<<index)?robotStatus?.raw_pos?.[index]:null;
+  $('neck-encoder').textContent=Number.isFinite(value)?t('encoder',{value}):'';
+  if(neckBusy)renderStatus('neck-status',t('neckWorking'));
+  else if(neckNotice?.error&&(!blocked||blocked==='neckSaved'))renderStatus('neck-status',errorText(neckNotice.error),'error');
+  else renderStatus('neck-status',blocked?t(blocked):'',blocked==='neckSaved'?'saved':'');
+}
 function refresh(){
+  refreshNeck();
   refreshImu();
   refreshPose();
   const blocked=unifiedBlockReason();
@@ -314,6 +347,7 @@ function renderAll(){
   $('imu-photo')?.setAttribute('alt',t('imuPhotoAlt'));
   $('imu-photo-button')?.setAttribute('aria-label',t('pictureOpen')+' · '+t('imuPhotoCaption'));
   $('default-pose-photo').alt=t('posePhoto');
+  $('neck-photo').alt=t('neckPhoto');
   $('picture-close').textContent=t('pictureClose');
   $('picture-dialog').setAttribute('aria-label',t('pictureOpen'));
   const button=$('language');
@@ -340,6 +374,20 @@ async function calibrateUnified(){
   }catch(error){
     if(revision===epoch)unifiedNotice={error};
   }finally{if(revision===epoch)epoch++;unifiedBusy=false;refresh();}
+}
+async function calibrateNeck(){
+  if(neckBlockReason())return;
+  const index=neckIndex();
+  const revision=++epoch;
+  neckBusy=true;neckNotice=null;unifiedNotice=null;
+  refresh();
+  try{
+    const result=await post('cal/center',{index});
+    if(revision!==epoch||!active)return;
+    if(result.ok!==true||result.index!==index||result.id!==NECK_ID)throw new Error(t('invalidReply'));
+    held[index]=true;
+  }catch(error){if(revision===epoch)neckNotice={error};}
+  finally{if(revision===epoch)epoch++;neckBusy=false;refresh();}
 }
 async function startImu(){
   if(imuBusy()||imuBlockReason())return;
@@ -421,6 +469,7 @@ document.addEventListener('click',event=>{
 });
 $('exit').onclick=exit;
 $('complete-calibration').onclick=calibrateUnified;
+$('neck-start').onclick=calibrateNeck;
 $('imu-start').onclick=startImu;
 $('pose-start').onclick=startDefaultPose;
 $('language').onclick=()=>{language=language==='zh'?'en':'zh';renderAll();};

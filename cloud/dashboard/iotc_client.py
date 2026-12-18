@@ -2,9 +2,10 @@
 # Copyright (C) 2026 Avnet
 # -----------------------------------------------------------------------------
 # Minimal IOTCONNECT REST API client - copy of the same file used by the rover dashboard (iotc-arduino-ventuno-q-rover) and
-# the nxp-frdm-imx-95 "cockpit" portal (iotc-python-lite-sdk-demos repo). Kept
-# identical rather than re-derived so this dashboard's Lambda inherits the same
-# already-verified auth flow instead of a second, untested implementation.
+# the nxp-frdm-imx-95 "cockpit" portal (iotc-python-lite-sdk-demos repo). The auth
+# flow is kept identical rather than re-derived so this dashboard's Lambda inherits
+# the same already-verified implementation. The portal write methods at the end are
+# taken from that portal's client and lambda_function.py.
 #
 # Auth flow (verified against awspocauth 2026-07-28, in the sibling repo):
 #   1. GET  {auth}/Auth/basic-token          header Solution-Key  -> basic token
@@ -12,9 +13,8 @@
 #      body {username, password, solutionKey}                    -> bearer token
 #   3. All other calls: Authorization: Bearer <access_token>
 #
-# Secrets (solution key) come from the environment / AWS Secrets Manager -
-# never from this repo. See dashboard/README.md for what this project's
-# deployment needs (its own solution key/env - NOT the imx95 one above).
+# Secrets (solution key, portal admin login) come from AWS Secrets Manager -
+# never from this repo. See dashboard/README.md.
 # -----------------------------------------------------------------------------
 import json
 import os
@@ -53,6 +53,8 @@ class Client:
         except urllib.error.HTTPError as e:
             raise IoTConnectError("%s %s -> HTTP %s: %s" % (
                 method, url, e.code, e.read().decode("utf-8", "replace")[:400]))
+        if not payload.strip():
+            return {}  # DELETE and some lookups answer with an empty body
         try:
             return json.loads(payload)
         except ValueError:
@@ -100,3 +102,48 @@ class Client:
 
     def devices(self):
         return self._req("GET", self.urls["deviceBaseUrl"] + "/Device/lookup")
+
+    # -- portal writes (XGO-Duck app sign-up and device management) -----------
+    # The entity, user and device payloads are the ones the i.MX95 portal
+    # (iotc-python-lite-sdk-demos, nxp-frdm-imx-95/genai-flow-demo/portal)
+    # verified against AWS UAT on 2026-07-30 and 2026-08-31.
+    DEFAULT_TZ = "C41A0E73-E62B-4275-B236-19E894B80381"  # (UTC-06:00) Central America
+
+    def timezones(self):
+        return self._req("GET", self.urls["dashboardBaseUrl"] + "/master/timezone")
+
+    def create_entity(self, name, parent_guid):
+        return self._req("POST", self.urls["entityBaseUrl"] + "/Entity",
+                         body={"name": name, "parentEntityGuid": parent_guid})
+
+    def delete_entity(self, guid):
+        return self._req("DELETE", self.urls["entityBaseUrl"] + "/Entity/" + guid)
+
+    def create_user(self, email, first, last, role_guid, entity_guid, timezone_guid=None, password=None):
+        # userId is the login (the email). isActive MUST be the integer 1, and
+        # timezoneGuid is mandatory. password + confirmPassword are UNDOCUMENTED,
+        # but the platform honors them and the user can log in at once, so no
+        # invitation email is sent when a password is given.
+        body = {"userId": email, "email": email, "firstName": first, "lastName": last,
+                "roleGuid": role_guid, "entityGuid": entity_guid, "isActive": 1,
+                "sendInvitationEmail": password is None,
+                "timezoneGuid": timezone_guid or self.DEFAULT_TZ}
+        if password is not None:
+            body["password"] = body["confirmPassword"] = password
+        return self._req("POST", self.urls["entityBaseUrl"] + "/User", body=body)
+
+    def create_device(self, duid, name, template_guid, entity_guid, certificate=None, extra=None):
+        body = {"uniqueId": duid, "displayName": name,
+                "deviceTemplateGuid": template_guid, "entityGuid": entity_guid}
+        if certificate:
+            body["certificateText"] = certificate
+        body.update(extra or {})
+        return self._req("POST", self.urls["deviceBaseUrl"] + "/Device", body=body)
+
+    def device_by_unique_id(self, duid):
+        out = self._req("GET", self.urls["deviceBaseUrl"] + "/Device/uniqueId/" + urllib.parse.quote(duid, safe=""))
+        data = out.get("data", out)
+        return data[0] if isinstance(data, list) and data else data
+
+    def delete_device(self, guid):
+        return self._req("DELETE", self.urls["deviceBaseUrl"] + "/Device/" + guid)

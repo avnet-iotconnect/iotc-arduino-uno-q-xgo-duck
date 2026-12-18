@@ -6,32 +6,50 @@
 # Same shape as the iotc-arduino-ventuno-q-rover and iotc-mchp-dspic33ck-lvmcb
 # dashboards: one Lambda behind an
 # HTTP API serves the static page AND proxies /IOTCONNECT REST calls for it.
-# It holds no /IOTCONNECT secret of its own: the browser's login form collects
-# the solution key/environment along with the user's own email/password, and
-# resends the solution key/environment with every request, so one shared
-# deployment works for anyone with their own /IOTCONNECT account.
+# Two modes:
+#  - Portal mode (PORTAL_SECRET_ID set, see portal.py): locked to OUR /IOTCONNECT
+#    account. The solution key/env come from Secrets Manager, and people sign up
+#    for their own entity in it, then add and remove their ducks.
+#  - Otherwise it holds no /IOTCONNECT secret of its own: the browser's login form
+#    collects the solution key/environment along with the user's own
+#    email/password, and resends the solution key/environment with every
+#    request, so one shared deployment works for anyone with their own account.
 #
 # Routes (HTTP API, payload v2):
 #   GET  /                           redirects to the page on GitHub Pages (PAGE_URL),
 #                                     which calls these routes cross-origin (CORS)
-#   POST /api/dash/login             {email,password,solutionKey,env,pf} -> {token}
+#   GET  /api/dash/config            {portal, signupCode}: which sign-in form to show
+#   POST /api/dash/login             {email,password[,solutionKey,env,pf]} -> {token}
+#   POST /api/dash/signup            portal: {firstName,lastName,email,company,password,tz[,code]}
+#                                     -> {token, entity}
+#   GET  /api/dash/me                portal: who is signed in, and whether they can add ducks
+#   POST /api/dash/device/add        portal: {uniqueId,displayName,certificate} -> {guid, config}
+#   POST /api/dash/device/remove     portal: {uniqueId}
+#   GET  /api/dash/device/config?uniqueId=   portal: the duck's iotcDeviceConfig.json again
 #   GET  /api/dash/bootstrap         devices + their command GUIDs
 #   GET  /api/dash/telemetry?guid=&duid=   newest duck telemetry message, its age
 #                                     (the "live" indicator), the last 10 minutes
 #                                     of battery/tilt/ToF for the charts, and the
 #                                     newest snapshot's link if the history has one
-#   POST /api/dash/command           {deviceGuid,commandGuid,value} -> send
-# Every route past /login also needs the X-Iotc-Solution-Key/X-Iotc-Env/
-# X-Iotc-Pf headers (see api() in dashboard.html).
+#   POST /api/dash/command           {deviceGuid,commandGuid,value[,cmdId]} -> send. With cmdId, the value
+#                                     gets the delivery tag "#<cmdId>@<now, Unix ms>" (see
+#                                     python/cloud_commands.split_tag); the page re-sends the same cmdId
+#                                     until the duck's telemetry shows it
+# Outside portal mode, every route past /login also needs the X-Iotc-Solution-Key/
+# X-Iotc-Env/X-Iotc-Pf headers (see api() in dashboard.html).
 # -----------------------------------------------------------------------------
+import base64
 import datetime
 import json
 import os
+import re
+import time
 import traceback
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 from iotc_client import Client, IoTConnectError
+import portal
 
 # Code of the template imported from cloud/templates/xgoduck-template.json.
 # The code is the same in every account, unlike the template's GUID.
@@ -48,13 +66,17 @@ _discovery_cache = {}
 # Every duck telemetry message carries all of its fields together (see
 # python/cloud_telemetry.py); "posture" marks a message as one.
 TELEMETRY_MARKER = "posture"
-HISTORY_FIELDS = ("battery_v", "tilt_deg", "tof_mm")
+# cmd/cmd_result let the page find each command's confirmation, even when a newer one followed it.
+HISTORY_FIELDS = ("battery_v", "tilt_deg", "tof_mm", "cmd", "cmd_result")
+CMD_ID_RE = re.compile(r"^[A-Za-z0-9]{6,16}$")
 HISTORY_LOOKBACK_MIN = 10
 API_DATETIME_FORMAT = "%Y-%m-%d %H:%M:%S"  # what /Telemetry/attribute-history expects
 TEMPLATE_LOOKUP_WORKERS = 8
 
 
 def iotc_client(solution_key, env, pf, user_token=None):
+    if portal.enabled():
+        return portal.client(user_token)  # our account, whatever the browser sent
     if not (solution_key and env):
         raise IoTConnectError("missing solution key or environment")
     pf = pf or "aws"
@@ -71,6 +93,8 @@ def iotc_client(solution_key, env, pf, user_token=None):
 
 
 def duck_template_guids(c):
+    if portal.enabled():
+        return {portal.duck_template_guid()}
     tpls = c.templates().get("data", [])
     guids = {t.get("guid") for t in tpls if (t.get("code") or "").lower() == TEMPLATE_CODE.lower()}
     if not guids:
@@ -162,6 +186,16 @@ def snapshot_link(feed):
     return links[-1][1] if links else None
 
 
+def json_body(body_raw):
+    try:
+        b = json.loads(body_raw or "{}")
+    except ValueError:
+        raise portal.PortalError(400, "bad json")
+    if not isinstance(b, dict):
+        raise portal.PortalError(400, "bad json")
+    return b
+
+
 def dash(event, path, headers, body_raw):
     token = headers.get("authorization", "")
     token = token[7:] if token.lower().startswith("bearer ") else ""
@@ -169,32 +203,52 @@ def dash(event, path, headers, body_raw):
     env = headers.get("x-iotc-env", "")
     pf = headers.get("x-iotc-pf", "")
     qs = event.get("queryStringParameters") or {}
+    src = ((event.get("requestContext") or {}).get("http") or {}).get("sourceIp", "?")
+
+    if path.endswith("/dash/config"):
+        return resp(200, {"portal": portal.enabled(), "signupCode": bool(portal.SIGNUP_CODE)})
+
+    if path.endswith("/signup"):
+        if not portal.enabled():
+            return resp(404, {"error": "sign-up isn't available on this server"})
+        return resp(200, portal.signup(json_body(body_raw), src))
 
     if path.endswith("/login"):
-        try:
-            b = json.loads(body_raw or "{}")
-        except ValueError:
-            return resp(400, {"error": "bad json"})
+        b = json_body(body_raw)
         email, password = (b.get("email") or "").strip(), b.get("password") or ""
         solution_key, env = (b.get("solutionKey") or "").strip(), (b.get("env") or "").strip()
         pf = (b.get("pf") or "aws").strip()
         if not email or not password:
             return resp(400, {"error": "email and password are required"})
-        if not solution_key or not env:
+        if not portal.enabled() and (not solution_key or not env):
             return resp(400, {"error": "solution key and environment are required"})
         try:
             data = iotc_client(solution_key, env, pf).login(email, password)
         except IoTConnectError:
-            return resp(401, {"error": "Sign-in failed - check your /IOTCONNECT solution key, "
-                                       "environment, email and password."})
+            return resp(401, {"error": "Sign-in failed - check your email and password." if portal.enabled()
+                              else "Sign-in failed - check your /IOTCONNECT solution key, "
+                                   "environment, email and password."})
         return resp(200, {"token": data.get("access_token") or data.get("accessToken")})
 
     if not token:
         return resp(401, {"error": "not signed in"})
-    if not solution_key or not env:
+    if not portal.enabled() and (not solution_key or not env):
         return resp(401, {"error": "missing solution key or environment - please sign in again"})
 
+    if ("/device/" in path or path.endswith("/me")) and not portal.enabled():
+        return resp(404, {"error": "device management isn't available on this server"})
+
     c = iotc_client(solution_key, env, pf, token)
+    if "/device/" in path or path.endswith("/me"):
+        if path.endswith("/me"):
+            return resp(200, portal.me(c, token))
+        if path.endswith("/device/add"):
+            return resp(200, portal.add_device(c, token, json_body(body_raw)))
+        if path.endswith("/device/remove"):
+            return resp(200, portal.remove_device(c, token, json_body(body_raw)))
+        if path.endswith("/device/config"):
+            return resp(200, portal.get_device_config(c, token, qs.get("uniqueId")))
+        return resp(404, {"error": "unknown route"})
     if path.endswith("/bootstrap"):
         devs = c.devices().get("data", [])
         if TEMPLATE_CODE:
@@ -202,8 +256,11 @@ def dash(event, path, headers, body_raw):
             devs = [d for d in devs if d.get("deviceTemplateGuid") in duck_tpls]
         devs.sort(key=lambda d: (d.get("uniqueId") or "").lower())
         tpls = {d.get("deviceTemplateGuid") for d in devs if d.get("deviceTemplateGuid")}
+        # In portal mode the template's commands are read with the admin login:
+        # the "User" role sign-ups get may not be allowed to read templates.
+        meta = portal.admin() if portal.enabled() else c
         with ThreadPoolExecutor(max_workers=TEMPLATE_LOOKUP_WORKERS) as pool:
-            cmds_by_tpl = dict(zip(tpls, pool.map(lambda t: template_commands(c, t), tpls)))
+            cmds_by_tpl = dict(zip(tpls, pool.map(lambda t: template_commands(meta, t), tpls)))
         return resp(200, {"devices": [{"guid": d["guid"], "uniqueId": d["uniqueId"],
                                        "templateGuid": d.get("deviceTemplateGuid")} for d in devs],
                           "commandsByTemplate": cmds_by_tpl})
@@ -217,13 +274,21 @@ def dash(event, path, headers, body_raw):
                           "latest": latest, "history": history, "snapshot_url": snapshot})
 
     if path.endswith("/command"):
-        b = json.loads(body_raw or "{}")
-        src = ((event.get("requestContext") or {}).get("http") or {}).get("sourceIp", "?")
+        b = json_body(body_raw)
+        value = str(b.get("value") or "")
+        cmd_id = b.get("cmdId")
+        if cmd_id is not None:
+            if not isinstance(cmd_id, str) or not CMD_ID_RE.match(cmd_id):
+                return resp(400, {"error": "cmdId must be 6-16 letters and digits"})
+            # Stamped here, not in the browser, so a wrong PC clock can't make the duck expire it.
+            value = ("%s #%s@%d" % (value, cmd_id, int(time.time() * 1000))).strip()
+        b["value"] = value
         print("dashboard command from %s: device=%s cmd=%s value=%r" % (
             src, (b.get("deviceGuid") or "")[-8:], (b.get("commandGuid") or "")[-8:], (b.get("value") or "")[:60]))
         c._req("POST", c.urls["deviceBaseUrl"] + "/template-command/device/%s/send" % b["deviceGuid"],
                body={"commandGuid": b["commandGuid"], "parameterValue": b.get("value", ""), "gatewayGuid": ""})
-        return resp(200, {"sent": True})
+        # "tagged" tells the page this backend added the tag, so re-sending is safe.
+        return resp(200, {"sent": True, "tagged": cmd_id is not None})
 
     return resp(404, {"error": "unknown route"})
 
@@ -239,8 +304,13 @@ def lambda_handler(event, context):
         return resp(302, "", "text/plain", {"Location": PAGE_URL})
     if "/api/dash/" in path:
         hdrs = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
+        body = event.get("body") or ""
+        if event.get("isBase64Encoded"):
+            body = base64.b64decode(body).decode("utf-8", "replace")
         try:
-            return dash(event, path, hdrs, event.get("body") or "")
+            return dash(event, path, hdrs, body)
+        except portal.PortalError as e:
+            return resp(e.status, {"error": e.message})
         except IoTConnectError as e:
             return resp(502, {"error": str(e)[:300]})
         except KeyError as e:

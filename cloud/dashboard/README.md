@@ -36,6 +36,14 @@ Values are checked against the duck's limits before a command is sent.
 The page doesn't read command acknowledgements. The duck reports each outcome in its `cmd_result` telemetry field
 instead, which the Activity log shows.
 
+/IOTCONNECT sometimes delivers a command seconds late, or only when the next command is sent. So for a duck whose
+`version` telemetry says "tagged commands", the page gives each command an id, and the backend adds the tag
+`#<id>@<send time>` to it. The page re-sends a command with the same id every 3 seconds, up to 4 sends in all, until the
+duck's `cmd` telemetry shows that id, and logs it if the duck never confirms it. The duck runs only the first copy
+that arrives, and skips one that arrives more than 5 seconds after it was sent (python/cloud_process.py).
+The page re-sends only when the backend's reply says it added the tag, so an older backend can't make the duck run a
+command twice. Commands from the /IOTCONNECT console have no tag and run as before.
+
 The Lambda's `/telemetry` route reads `GET Telemetry/attribute-history/device/{duid}/from/{from}/to/{to}`, which
 returns each raw device message. The latest-value endpoint `GET Telemetry/device/{guid}` can return stale data
 with recent timestamps, so it's only used for the live indicator when the 10-minute window is empty.
@@ -60,7 +68,8 @@ from the link, so a crafted link can't send the sign-in form to another server.
 ./deploy.sh
 ```
 
-Re-run it after changing `lambda_function.py` or `iotc_client.py`. It prints the API's URL. If that isn't the page's
+Re-run it after changing `lambda_function.py` or `iotc_client.py`. `PORTAL_SECRET_ID= ./deploy.sh` deploys without
+portal mode, even with `portal.env` present. It prints the API's URL. If that isn't the page's
 `API_BASE`, update `API_BASE` and push. The backend's own address redirects to the page.
 The Lambda allows calls from any origin (CORS). The page sends its token in a header, not a cookie, so this shares no
 session with other sites.
@@ -77,7 +86,7 @@ session with other sites.
 To do the same steps by hand:
 
 1. Create a Lambda execution role with the `AWSLambdaBasicExecutionRole` managed policy.
-2. `zip -j lambda.zip lambda_function.py iotc_client.py`, then create a Python 3.12 function from it
+2. `zip -j lambda.zip lambda_function.py iotc_client.py portal.py`, then create a Python 3.12 function from it
    with handler `lambda_function.lambda_handler`.
 3. Create an API Gateway HTTP API with a Lambda integration and a `$default` route, and set the page's `API_BASE`
    to its invoke URL.
@@ -88,14 +97,52 @@ Sign in with your /IOTCONNECT solution key, environment, email and password.
 The environment is shown under **Settings → Key Vault** in the console.
 The platform is fixed to `aws` in `dashboard.html`'s `PLATFORM` constant.
 
+In portal mode only the email and password are used.
+
+## Portal Mode
+
+Portal mode locks the backend to one /IOTCONNECT account and lets people sign up in it, like the
+[i.MX95 onboarding portal](https://github.com/avnet-iotconnect/iotc-python-lite-sdk-demos/tree/main/nxp-frdm-imx-95/genai-flow-demo/portal).
+`deploy.sh` turns it on when `portal.env` (or the environment) sets `PORTAL_SECRET_ID`.
+
+| Route | What it does |
+|---|---|
+| `GET /api/dash/config` | Tells the page whether portal mode is on, and whether sign-up needs a code |
+| `POST /api/dash/signup` | Creates an entity under `PORTAL_PARENT` and a user with `USER_ROLE` in it, with the chosen password, then signs them in |
+| `GET /api/dash/me` | The signed-in person's email, entity, and whether they can add ducks here |
+| `POST /api/dash/device/add` | Creates a duck in the person's entity from its Unique ID and the certificate `iotconnect.sh cert` printed, and returns its `iotcDeviceConfig.json` |
+| `POST /api/dash/device/remove` | Deletes one of the person's ducks |
+| `GET /api/dash/device/config?uniqueId=` | The duck's `iotcDeviceConfig.json` again |
+
+The solution key and an admin login are in a Secrets Manager secret, `{solution_key, admin_user, admin_pass, env, pf}`.
+They are never in the repo, the page, or the Lambda's environment variables.
+`deploy.sh` gives the Lambda's role read access to that one secret.
+
+Guardrails:
+
+- Everything the admin login creates is under `PORTAL_PARENT`. Adding and removing ducks only works for a person whose
+  own entity is directly under it, and only in that entity.
+- Devices, telemetry and commands use the person's own token, so /IOTCONNECT itself limits them to their entity.
+  Only the template's command list is read with the admin login.
+- Sign-up needs `SIGNUP_CODE` when it's set, and stops at `MAX_SIGNUPS` entities (default 500).
+  Each person can have `MAX_DEVICES_PER_USER` ducks (default 3).
+- The duck's private key never leaves the duck. Only its certificate is sent.
+- Each sign-up is logged as a JSON `signup` line in the Lambda's CloudWatch Logs, without the password.
+
+The password is sent as `password`/`confirmPassword` on `POST /User`. This is undocumented, but the i.MX95 portal
+verified that the user can log in at once and gets no invitation email.
+
 ## Files
 
 | File | Contents |
 |---|---|
 | `lambda_function.py` | The backend: `/api/dash/login`, `/bootstrap`, `/telemetry` and `/command`. `/` redirects to the page |
-| `iotc_client.py` | /IOTCONNECT REST client, the same file as the rover and lvmcb dashboards |
+| `iotc_client.py` | /IOTCONNECT REST client, the same auth flow as the rover and lvmcb dashboards, plus the i.MX95 portal's entity, user and device calls |
+| `portal.py` | Portal mode: the secret, sign-up and device management |
+| `portal.env` | Avnet's portal settings for `deploy.sh`: the secret's name and the entity, role and template GUIDs |
 | `dashboard.html` | The page, published by GitHub Pages |
 | `aws-deploy-policy.json` | IAM policy for the deploying user |
 | `deploy.sh` | Creates or updates the backend: IAM role, Lambda and HTTP API |
 
-`DashboardLambdaTest` in `tests/test_cloud.py` covers the telemetry parsing and routes.
+`DashboardLambdaTest` in `tests/test_cloud.py` covers the telemetry parsing and routes, and
+`tests/test_dashboard_lambda.py` covers portal mode.

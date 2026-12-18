@@ -14,7 +14,7 @@
 </header>
 <div class="cal-overview">
   <h2 data-label="unifiedTitle">Unified calibration</h2>
-  <p data-label="unifiedSequence">Servo centers → IMU → Default pose check</p>
+  <p data-label="unifiedSequence">Servo centers → Neck (ID 30) → IMU → Default pose check</p>
 </div>
 <p id="message" role="status">Entering calibration and unloading all servos…</p>
 <section class="cal-unified-panel" aria-labelledby="main-joints-title">
@@ -31,10 +31,32 @@
     <p id="unified-status" role="status" hidden></p>
   </div>
 </section>
-<section class="cal-unified-panel cal-imu" id="imu-panel" aria-labelledby="imu-title">
+<section class="cal-unified-panel cal-imu" id="neck-panel" aria-labelledby="neck-title">
   <div>
     <div class="cal-panel-heading">
       <span class="cal-step" aria-hidden="true">02</span>
+      <h2 id="neck-title" data-label="neckTitle">Calibrate the neck servo (ID 30) separately</h2>
+    </div>
+    <p data-label="neckInstruction">With the servos unloaded, position the neck parallel to the torso as shown. Click Calibrate ID 30, then click Unload all before calibrating the IMU.</p>
+  </div>
+  <figure class="cal-side-reference cal-imu-reference">
+    <button type="button" class="cal-enlarge" data-picture="cal-30-pose.svg">
+      <img id="neck-photo" src="cal-30-pose.svg" width="340" height="330" loading="lazy" alt="ID 30 neck calibration pose">
+    </button>
+  </figure>
+  <div>
+    <div class="cal-action-line">
+      <button id="neck-start" class="cal-primary" type="button" data-label="neckStart" disabled>Calibrate ID 30</button>
+      <button id="neck-unload" type="button" data-action="unload" data-label="unloadAll" hidden>Unload all</button>
+      <span id="neck-encoder"></span>
+    </div>
+    <p id="neck-status" role="status" hidden></p>
+  </div>
+</section>
+<section class="cal-unified-panel cal-imu" id="imu-panel" aria-labelledby="imu-title">
+  <div>
+    <div class="cal-panel-heading">
+      <span class="cal-step" aria-hidden="true">03</span>
       <h2 id="imu-title" data-label="imuTitle">IMU calibration</h2>
     </div>
     <p data-label="imuInstructions">Unload the servos and support Duck with the board upright, the battery connector pointing up and the board’s bottom edge against a level table. Start calibration and hold still for about 1.5 seconds.</p>
@@ -57,7 +79,7 @@
 <section id="finish" class="cal-finish" aria-labelledby="finish-title">
   <div>
     <div class="cal-panel-heading">
-      <span class="cal-step" aria-hidden="true">03</span>
+      <span class="cal-step" aria-hidden="true">04</span>
       <h2 id="finish-title" data-label="finishTitle">Check the default pose</h2>
     </div>
     <p data-label="finishText">When calibration is complete, support Duck on a level surface, click Default pose and compare its stance with the photo.</p>

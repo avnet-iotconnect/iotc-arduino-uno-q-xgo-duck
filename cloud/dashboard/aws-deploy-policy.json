@@ -21,12 +21,21 @@
         "iam:AttachRolePolicy",
         "iam:PassRole",
         "iam:CreatePolicy",
-        "iam:TagRole"
+        "iam:TagRole",
+        "iam:DeleteRolePolicy"
       ],
       "Resource": [
         "arn:aws:iam::*:role/xgoduck-dashboard-*",
         "arn:aws:iam::*:policy/xgoduck-dashboard-*"
       ]
+    },
+    {
+      "Sid": "PortalSecretLookup",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:DescribeSecret"
+      ],
+      "Resource": "arn:aws:secretsmanager:*:*:secret:xgoduck-portal/*"
     }
   ]
 }

@@ -223,7 +223,7 @@ Sent every 5 seconds, and about 1.5 seconds after each command.
 | `cloud_motion` | INTEGER | State of the local cloud switch |
 | `voice` | STRING | Voice assistant state |
 | `cpu_temp_c` | DECIMAL | UNO Q CPU temperature |
-| `version` | STRING | App version |
+| `version` | STRING | App version: the kit release and the runtime version, e.g. `1.1.0 (runtime 0.3.6, tagged commands)`. "tagged commands" tells the dashboard it can tag commands for re-sending |
 | `up` | INTEGER | Seconds since the cloud link started |
 | `camera_ok` / `camera_on` | INTEGER | `1` when a USB camera is found, and while it's capturing |
 | `camera_fps` | DECIMAL | Measured camera capture rate |

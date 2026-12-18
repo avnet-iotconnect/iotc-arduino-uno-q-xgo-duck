@@ -250,7 +250,13 @@ const PLATFORM="aws";
 const API_BASE="https://g8k0vqrnqf.execute-api.us-east-1.amazonaws.com/";
 const LIVE_S=20;  // telemetry every 5 s (python/cloud_process.py)
 const S={token:null,solutionKey:null,env:null,devices:[],device:null,
-        commands:{},cmdsByTpl:{},poll:null,booting:false,seenResult:null};
+        commands:{},cmdsByTpl:{},poll:null,booting:false,seen:null,pending:{},fastPoll:null};
+// /IOTCONNECT sometimes delivers a command seconds late, or only when the next one is sent. Each command
+// carries an id; it's re-sent with the same id until the duck's telemetry shows it, and the duck runs
+// only the first copy that arrives (python/cloud_process.py). Telemetry follows a command by about 3 s.
+// Older ducks would read the id as an extra argument, so it's only added for a duck whose telemetry
+// version says "tagged commands"; until telemetry arrives, commands go without one.
+const RESEND_S=3,MAX_SENDS=4,FAST_POLL_MS=1000;
 
 /* ---------- theme ---------- */
 try{const t=localStorage.getItem("dashTheme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}
@@ -326,7 +332,7 @@ async function boot(){
  if(!S.poll)S.poll=setInterval(refresh,3000);
 }
 function selectDevice(i){
- S.device=S.devices[i];S.commands=S.cmdsByTpl[S.device.templateGuid]||{};S.seenResult=null;S.history=null;S.shotKey=null;
+ S.device=S.devices[i];S.commands=S.cmdsByTpl[S.device.templateGuid]||{};S.seen=null;S.pending={};S.tagged=false;S.history=null;S.shotKey=null;
  $("devsel").value=String(i);
  log("viewing <b>"+esc(S.device.uniqueId)+"</b>","ok");
  refresh();
@@ -342,19 +348,58 @@ function selectDevice(i){
 
 /* ---------- commands ----------
    Values are checked against the duck's limits (python/cloud_commands.py) before sending.
-   The duck reports each command's outcome in its next telemetry (cmd_result), which the
-   Activity log shows. */
+   The duck reports each command's outcome in its next telemetry (cmd_result), which confirms it
+   arrived and which the Activity log shows. */
 function requireNumber(value,min,max,label){
  const n=Number(String(value).trim());
  if(String(value).trim()===""||!Number.isFinite(n))throw new Error(label+" must be a number.");
  if(n<min||n>max)throw new Error(label+" must be between "+min+" and "+max+".");
  return n;
 }
+function newCmdId(){
+ const a=new Uint8Array(10);crypto.getRandomValues(a);
+ return Array.from(a,b=>"abcdefghijklmnopqrstuvwxyz0123456789"[b%36]).join("");
+}
 async function send(cmd,value){
  const guid=S.commands[cmd];
  if(!guid)throw new Error('command "'+cmd+'" is not in this device\'s template');
- await api("command",{method:"POST",body:JSON.stringify({deviceGuid:S.device.guid,commandGuid:guid,value:value||""})});
+ if(!S.tagged){
+  await api("command",{method:"POST",body:JSON.stringify({deviceGuid:S.device.guid,commandGuid:guid,value:value||""})});
+  log("sent <b>"+esc(cmd)+"</b>"+(value?" "+esc(value):""));
+  return;
+ }
+ const p={id:newCmdId(),cmd,value:value||"",guid,device:S.device,sends:0,last:0};
+ if(await transmit(p)){S.pending[p.id]=p;startFastPoll();}
  log("sent <b>"+esc(cmd)+"</b>"+(value?" "+esc(value):""));
+}
+async function transmit(p){
+ p.sends++;p.last=Date.now();
+ const r=await api("command",{method:"POST",body:JSON.stringify({deviceGuid:p.device.guid,commandGuid:p.guid,value:p.value,cmdId:p.id})});
+ // An older backend sends the command without the tag; re-sending that would run it again.
+ return r.tagged===true;
+}
+// While a command is unconfirmed: telemetry every second, and a re-send every RESEND_S.
+function startFastPoll(){
+ if(S.fastPoll)return;
+ S.fastPoll=setInterval(async()=>{
+  const now=Date.now();
+  for(const p of Object.values(S.pending)){
+   if(p.device!==S.device){delete S.pending[p.id];continue}
+   if(now-p.last<RESEND_S*1000||p.busy)continue;
+   if(p.sends>=MAX_SENDS){
+    delete S.pending[p.id];
+    log("Duck didn't confirm <b>"+esc(p.cmd)+"</b>"+(p.value?" "+esc(p.value):"")+" after "+p.sends
+     +" tries. Check that it's online; /IOTCONNECT may be delaying commands.","err");
+    continue;
+   }
+   p.busy=true;
+   try{await transmit(p);log("re-sent <b>"+esc(p.cmd)+"</b> (not confirmed yet)","dim");}
+   catch(e){log(esc(e.message),"err")}
+   finally{p.busy=false}
+  }
+  if(!Object.keys(S.pending).length){clearInterval(S.fastPoll);S.fastPoll=null;return}
+  refresh();
+ },FAST_POLL_MS);
 }
 async function withBusy(btn,fn){
  btn.disabled=true;const prev=btn.innerHTML;
@@ -399,10 +444,27 @@ async function refresh(){
  pill.className="pill "+(isLive?"live":"dead");
  if(t.latest)renderStatus(t.latest,t.time,isLive);
  S.history=t.history||[];
+ renderResults(S.history);
  drawCharts(S.history);
  renderSnapshot(t.latest,t.snapshot_url);
 }
+// The duck refuses only the actions that need a missing servo: legs (10-14, 20-24) for walking and turning,
+// head (30-33) for head moves, mouth (34) for mouth moves and the jaw while speaking.
+function servoNotice(v){
+ if(v.servos_online==null||v.servos_online>=15)return "";
+ const ids=String(v.missing_ids||"").split(",").map(Number).filter(n=>n>0);
+ if(!ids.length)return "The duck isn't getting servo feedback. Motion is refused until it is back.";
+ const legs=ids.filter(i=>i<30),head=ids.filter(i=>i>=30&&i<34),mouth=ids.includes(34);
+ const list=ids.length===1?"Servo "+ids[0]+(mouth?" (mouth)":head.length?" (head)":" (leg)")+" isn't":"Servos "+ids.join(", ")+" aren't";
+ if(legs.length)return list+" answering. Walking, turning and most actions are refused until "+(ids.length===1?"it is":"they are")+" back.";
+ const parts=[];
+ if(head.length)parts.push("head moves");
+ if(mouth)parts.push("mouth moves","the jaw while speaking");
+ const what=parts.length>1?parts.slice(0,-1).join(", ")+" and "+parts[parts.length-1]:parts[0];
+ return list+" answering. Walking still works; "+what+" are refused until "+(ids.length===1?"it is":"they are")+" back.";
+}
 function renderStatus(v,time,isLive){
+ S.tagged=/tagged commands/.test(v.version||"");
  renderAV(v);
  $("statustime").textContent=(isLive?"Updated ":"Last report ")+(time?new Date(time.slice(0,19)+"Z").toLocaleTimeString():"");
  setText("t-posture",v.posture);
@@ -418,15 +480,28 @@ function renderStatus(v,time,isLive){
  if(!v.cloud_motion)notes.push("Cloud motion is turned off on the duck's control page (port 9527). Only Stop and Torque off work.");
  if(v.owner==="gamepad"||v.owner==="cockpit")notes.push("The local "+v.owner+" is driving. Motion commands are refused until it lets go.");
  if(v.battery_low)notes.push("Low-battery protection is active. Charge the battery with the power switched off.");
- if(v.servos_online!=null&&v.servos_online<15)notes.push("Some servos aren't answering. Motion is refused until they are back.");
+ const servoNote=servoNotice(v);
+ if(servoNote)notes.push(servoNote);
  $("notice").classList.toggle("hidden",!notes.length);
  $("notice").textContent=notes.join(" ");
- // Repeating the same command with the same outcome isn't logged twice.
- const key=(v.cmd||"")+"|"+(v.cmd_result||"");
- if(v.cmd_result&&S.seenResult!==null&&S.seenResult!==key){
-  log("duck: <b>"+esc(v.cmd)+"</b> &rarr; "+esc(v.cmd_result),v.cmd_result.startsWith("ok")?"ok":"err");
+}
+// Each command result the duck reported, from the telemetry history: confirms pending commands and
+// logs each result once. Results already there when the device was picked aren't logged.
+const TAG_RE=/\s#([A-Za-z0-9]{6,16})@\d+$/;
+function renderResults(history){
+ const first=S.seen===null;
+ if(first)S.seen=new Set();
+ for(const h of history){
+  if(!h.cmd||!h.cmd_result)continue;
+  const key=h.cmd+"|"+h.cmd_result;
+  if(S.seen.has(key))continue;
+  S.seen.add(key);
+  const m=TAG_RE.exec(h.cmd),id=m&&m[1];
+  const expired=h.cmd_result.startsWith("failed: expired");
+  if(id&&S.pending[id]&&!expired)delete S.pending[id];  // an expired copy doesn't count: its re-send will run
+  if(first||h.cmd_result==="ok: already received"||expired)continue;
+  log("duck: <b>"+esc(h.cmd.replace(TAG_RE,""))+"</b> &rarr; "+esc(h.cmd_result),h.cmd_result.startsWith("ok")?"ok":"err");
  }
- S.seenResult=key;
 }
 function renderAV(v){
  if(v.camera_ok==null){

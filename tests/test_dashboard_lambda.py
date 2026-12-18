@@ -1,0 +1,234 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Avnet
+"""The dashboard Lambda's portal mode (cloud/dashboard/portal.py), against a fake /IOTCONNECT."""
+import base64
+import json
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'cloud' / 'dashboard'))
+
+from iotc_client import IoTConnectError  # noqa: E402
+import lambda_function  # noqa: E402
+import portal  # noqa: E402
+
+PARENT = '08C11ADA-2099-4B3C-9A5E-CB26B10E38AA'
+ROLE = '96E2E3BD-00F8-47E2-ABA0-5D03117489D0'
+TEMPLATE = 'D01B3BE9-5495-4695-9528-B896C981E31E'
+CERT = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----'
+
+
+def make_token(entity_guid, email='ann@example.com'):
+    claims = {'user': {'userId': email, 'entityGuid': entity_guid, 'roleName': 'User'}}
+    body = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip('=')
+    return 'h.%s.s' % body
+
+
+class FakeIotc:
+    """Stands in for both the admin client and a signed-in person's client."""
+
+    def __init__(self):
+        self.entities_list = [
+            {'guid': PARENT, 'name': 'XGO-Duck-Portal', 'parentEntityGuid': 'ROOT'},
+            {'guid': 'E-ANN', 'name': 'AcmeSmith', 'parentEntityGuid': PARENT},
+            {'guid': 'E-OTHER', 'name': 'Avnet', 'parentEntityGuid': None},
+        ]
+        self.devices_by_uid = {'duck-ann': {'guid': 'D-ANN', 'uniqueId': 'duck-ann', 'entityGuid': 'E-ANN',
+                                            'cpId': 'CPID1', 'clientId': 'duck-ann', 'deviceTemplateAuthType': 7},
+                               'duck-lab': {'guid': 'D-LAB', 'uniqueId': 'duck-lab', 'entityGuid': 'E-OTHER'}}
+        self.visible = []
+        self.calls = []
+        self.user_error = None
+        self.token = None
+
+    def login(self, user, password):
+        self.calls.append(('login', user))
+        return {'access_token': 'tok-' + user, 'expires_in': 3600}
+
+    def entities(self):
+        return {'data': self.entities_list}
+
+    def devices(self):
+        return {'data': self.visible}
+
+    def templates(self):
+        return {'data': [{'guid': TEMPLATE, 'code': 'xgoduck'}]}
+
+    def timezones(self):
+        return {'data': [{'guid': 'TZ-C', 'name': '(UTC-06:00) Central Time (US & Canada)'},
+                         {'guid': 'TZ-E', 'name': '(UTC-05:00) Eastern Time (US & Canada)'}]}
+
+    def create_entity(self, name, parent):
+        self.calls.append(('create_entity', name, parent))
+        return {'data': [{'entityGuid': 'E-NEW'}]}
+
+    def delete_entity(self, guid):
+        self.calls.append(('delete_entity', guid))
+        return {}
+
+    def create_user(self, email, first, last, role, entity, timezone_guid=None, password=None):
+        self.calls.append(('create_user', email, first, last, role, entity, timezone_guid, password))
+        if self.user_error:
+            raise IoTConnectError(self.user_error)
+        return {'data': [{'newId': 'U-NEW'}]}
+
+    def create_device(self, duid, name, template, entity, certificate=None, extra=None):
+        self.calls.append(('create_device', duid, name, template, entity, certificate, extra))
+        self.devices_by_uid[duid] = {'guid': 'D-NEW', 'uniqueId': duid, 'entityGuid': entity,
+                                     'cpId': 'CPID1', 'clientId': duid, 'deviceTemplateAuthType': 7}
+        return {}
+
+    def device_by_unique_id(self, duid):
+        if duid not in self.devices_by_uid:
+            raise IoTConnectError('GET Device/uniqueId -> HTTP 404')
+        return self.devices_by_uid[duid]
+
+    def delete_device(self, guid):
+        self.calls.append(('delete_device', guid))
+        return {}
+
+
+def event(method, path, body=None, token=None, headers=None, qs=None):
+    h = dict(headers or {})
+    if token:
+        h['Authorization'] = 'Bearer ' + token
+    return {'requestContext': {'http': {'method': method, 'path': path, 'sourceIp': '203.0.113.9'}},
+            'headers': h, 'queryStringParameters': qs,
+            'body': json.dumps(body) if body is not None else None}
+
+
+def call(ev):
+    out = lambda_function.lambda_handler(ev, None)
+    return out['statusCode'], json.loads(out['body'] or '{}')
+
+
+class PortalModeTest(unittest.TestCase):
+    def setUp(self):
+        self.iotc = FakeIotc()
+        patches = [
+            patch.object(portal, 'SECRET_ID', 'xgoduck-portal/iotconnect'),
+            patch.object(portal, 'PORTAL_PARENT', PARENT),
+            patch.object(portal, 'USER_ROLE', ROLE),
+            patch.object(portal, 'TEMPLATE_GUID', TEMPLATE),
+            patch.object(portal, 'SIGNUP_CODE', ''),
+            patch.object(portal, '_tz_cache', None),
+            patch.object(portal, 'creds', lambda: {'solution_key': 'SK', 'env': 'poc', 'pf': 'aws',
+                                                   'admin_user': 'admin@x', 'admin_pass': 'pw'}),
+            patch.object(portal, 'admin', lambda: self.iotc),
+            patch.object(portal, 'client', lambda user_token=None: self.iotc),
+        ]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def signup_body(self, **over):
+        body = {'firstName': 'Bea', 'lastName': 'Smith', 'email': 'bea@acme.com', 'company': 'Acme',
+                'password': 'Quack1234', 'tz': 'America/New_York'}
+        body.update(over)
+        return body
+
+    def test_config_reports_portal_mode(self):
+        self.assertEqual(call(event('GET', '/api/dash/config')), (200, {'portal': True, 'signupCode': False}))
+
+    def test_signup_creates_entity_and_user_then_signs_in(self):
+        with patch('builtins.print') as log:
+            status, out = call(event('POST', '/api/dash/signup', self.signup_body()))
+        self.assertEqual(status, 200)
+        # "AcmeSmith" is taken, so the new entity gets a number.
+        self.assertEqual(out, {'entity': 'AcmeSmith2', 'token': 'tok-bea@acme.com'})
+        self.assertIn(('create_entity', 'AcmeSmith2', PARENT), self.iotc.calls)
+        self.assertIn(('create_user', 'bea@acme.com', 'Bea', 'Smith', ROLE, 'E-NEW', 'TZ-E', 'Quack1234'),
+                      self.iotc.calls)
+        lead = json.loads(log.call_args_list[-1].args[0])
+        self.assertEqual((lead['event'], lead['company'], lead['ip']), ('signup', 'Acme', '203.0.113.9'))
+        self.assertNotIn('Quack1234', str(log.call_args_list))
+
+    def test_signup_validation(self):
+        for over, status in (({'password': 'short'}, 400), ({'email': 'nope'}, 400), ({'lastName': ''}, 400)):
+            self.assertEqual(call(event('POST', '/api/dash/signup', self.signup_body(**over)))[0], status)
+        self.assertEqual([c for c in self.iotc.calls if c[0] == 'create_entity'], [])
+
+    def test_signup_code(self):
+        with patch.object(portal, 'SIGNUP_CODE', 'DUCK26'), patch('builtins.print'):
+            self.assertEqual(call(event('POST', '/api/dash/signup', self.signup_body()))[0], 403)
+            self.assertEqual(call(event('POST', '/api/dash/signup', self.signup_body(code='DUCK26')))[0], 200)
+
+    def test_existing_email_removes_the_new_entity(self):
+        self.iotc.user_error = 'POST /User -> HTTP 400: {"message":"User already exists"}'
+        with patch('builtins.print'):
+            status, out = call(event('POST', '/api/dash/signup', self.signup_body()))
+        self.assertEqual(status, 409)
+        self.assertIn('already exists', out['error'])
+        self.assertIn(('delete_entity', 'E-NEW'), self.iotc.calls)
+
+    def test_signup_cap(self):
+        with patch.object(portal, 'MAX_SIGNUPS', 1):
+            self.assertEqual(call(event('POST', '/api/dash/signup', self.signup_body()))[0], 503)
+
+    def test_login_ignores_the_browsers_solution_key(self):
+        status, out = call(event('POST', '/api/dash/login', {'email': 'ann@example.com', 'password': 'x',
+                                                             'solutionKey': 'OTHER', 'env': 'prod'}))
+        self.assertEqual((status, out), (200, {'token': 'tok-ann@example.com'}))
+        status, _ = call(event('POST', '/api/dash/login', {'email': 'ann@example.com', 'password': 'x'}))
+        self.assertEqual(status, 200)
+
+    def test_me(self):
+        status, out = call(event('GET', '/api/dash/me', token=make_token('E-ANN')))
+        self.assertEqual(status, 200)
+        self.assertEqual((out['entity'], out['canManageDevices']), ('AcmeSmith', True))
+        self.assertFalse(call(event('GET', '/api/dash/me', token=make_token('E-OTHER')))[1]['canManageDevices'])
+
+    def test_add_device_in_own_entity(self):
+        body = {'uniqueId': 'duck-bea', 'displayName': 'Bea duck', 'certificate': CERT}
+        with patch('builtins.print'):
+            status, out = call(event('POST', '/api/dash/device/add', body, make_token('E-ANN')))
+        self.assertEqual(status, 200)
+        self.assertIn(('create_device', 'duck-bea', 'Bea duck', TEMPLATE, 'E-ANN', CERT,
+                       {'videoStreamResource': '2'}), self.iotc.calls)
+        self.assertEqual(out['config'], {'ver': '2.1', 'pf': 'aws', 'cpid': 'CPID1', 'env': 'poc',
+                                         'uid': 'duck-bea', 'did': 'duck-bea', 'at': 7,
+                                         'disc': 'https://awsdiscovery.iotconnect.io'})
+
+    def test_add_device_checks(self):
+        tok = make_token('E-ANN')
+        self.assertEqual(call(event('POST', '/api/dash/device/add',
+                                    {'uniqueId': 'bad id!', 'certificate': CERT}, tok))[0], 400)
+        self.assertEqual(call(event('POST', '/api/dash/device/add',
+                                    {'uniqueId': 'duck-bea', 'certificate': 'junk'}, tok))[0], 400)
+        # Only accounts made on this site, so the admin login is never used elsewhere.
+        self.assertEqual(call(event('POST', '/api/dash/device/add', {'uniqueId': 'duck-bea', 'certificate': CERT},
+                                    make_token('E-OTHER')))[0], 403)
+        self.iotc.visible = [{}, {}, {}]
+        self.assertEqual(call(event('POST', '/api/dash/device/add',
+                                    {'uniqueId': 'duck-bea', 'certificate': CERT}, tok))[0], 409)
+        self.assertEqual([c for c in self.iotc.calls if c[0] == 'create_device'], [])
+
+    def test_remove_only_own_device(self):
+        tok = make_token('E-ANN')
+        self.assertEqual(call(event('POST', '/api/dash/device/remove', {'uniqueId': 'duck-lab'}, tok))[0], 404)
+        self.assertEqual(call(event('POST', '/api/dash/device/remove', {'uniqueId': 'nope'}, tok))[0], 502)
+        with patch('builtins.print'):
+            self.assertEqual(call(event('POST', '/api/dash/device/remove', {'uniqueId': 'duck-ann'}, tok)),
+                             (200, {'removed': 'duck-ann'}))
+        self.assertEqual([c for c in self.iotc.calls if c[0] == 'delete_device'], [('delete_device', 'D-ANN')])
+
+    def test_device_config_again(self):
+        status, out = call(event('GET', '/api/dash/device/config', token=make_token('E-ANN'),
+                                 qs={'uniqueId': 'duck-ann'}))
+        self.assertEqual((status, out['uid'], out['cpid']), (200, 'duck-ann', 'CPID1'))
+
+
+class BringYourOwnAccountTest(unittest.TestCase):
+    def test_portal_routes_are_off_and_login_needs_a_solution_key(self):
+        with patch.object(portal, 'SECRET_ID', ''):
+            self.assertEqual(call(event('GET', '/api/dash/config'))[1], {'portal': False, 'signupCode': False})
+            self.assertEqual(call(event('POST', '/api/dash/signup', {}))[0], 404)
+            self.assertEqual(call(event('POST', '/api/dash/login', {'email': 'a@b.c', 'password': 'x'}))[0], 400)
+            self.assertEqual(call(event('GET', '/api/dash/me', token='t',
+                                        headers={'X-Iotc-Solution-Key': 'k', 'X-Iotc-Env': 'e'}))[0], 404)
+
+
+if __name__ == '__main__':
+    unittest.main()

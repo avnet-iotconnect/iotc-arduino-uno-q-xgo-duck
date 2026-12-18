@@ -11,8 +11,13 @@ no session, and MotionAccess cancels the cloud's running and queued actions with
 Telemetry (cloud_telemetry.py) is sent every TELEMETRY_PERIOD_S, and shortly after each command.
 Camera, speaker and snapshot commands (cloud_media.py) run on a worker thread and acknowledge themselves,
 so they never hold up a stop queued behind them.
+/IOTCONNECT sometimes delivers a command late, so the dashboard tags each one with an id and its send time and
+re-sends it until the duck's telemetry shows that id (see cloud_commands.split_tag). A tagged command runs
+only once, and not at all if it arrives more than TAGGED_COMMAND_MAX_AGE_S after it was sent.
 """
+from collections import deque
 import os
+import re
 from datetime import datetime, timezone
 import queue
 import sys
@@ -23,7 +28,7 @@ import time
 sys.dont_write_bytecode = True
 
 from app_paths import ROOT
-from cloud_commands import CommandError, describe_result, translate
+from cloud_commands import CommandError, describe_result, split_tag, translate
 from cloud_media import Media, MediaError
 from cloud_video import VideoStream
 import cloud_settings
@@ -36,6 +41,11 @@ HEARTBEAT_PERIOD_S = .25
 RETRY_PERIOD_S = 30.
 UNPROVISIONED_CHECK_S = 10.
 FAILED_RESULTS = ('blocked', 'paused')
+TAGGED_COMMAND_MAX_AGE_S = 5.
+# A tagged command apparently older than this means the duck's clock is wrong, not that the command
+# is late, so its age is ignored rather than refusing every command.
+CLOCK_SANITY_S = 300.
+RECENT_COMMAND_IDS = 64
 SNAPSHOT_MIN_INTERVAL_S = 2.
 DEFAULT_SAY_VOLUME = 80
 # /IOTCONNECT sets up a new device's video channel and file storage a little after creating it. The SDK reads
@@ -44,16 +54,35 @@ IDENTITY_CHECK_S = 60.
 IDENTITY_CHECK_WINDOW_S = 15 * 60.
 
 
+# The dashboard tags commands only for a duck whose telemetry version names this feature (see split_tag).
+TAGGED_COMMANDS = 'tagged commands'
+
+
+def app_version():
+    """'<kit release> (runtime <upstream version>, tagged commands)', e.g. '1.1.0 (runtime 0.3.6, tagged commands)'."""
+    try:
+        runtime = (ROOT / 'version.txt').read_text().strip()
+    except OSError:
+        runtime = ''
+    try:
+        found = re.search(r'^release_label:\s*(\S+)', (ROOT / 'release.yaml').read_text(), re.M)
+    except OSError:
+        found = None
+    details = ', '.join(part for part in (f'runtime {runtime}' if runtime else '', TAGGED_COMMANDS) if part)
+    return f'{found.group(1)} ({details})' if found else f'{runtime} ({TAGGED_COMMANDS})'.strip()
+
+
 class CloudLink:
-    def __init__(self, token, motion_port, voice_port, clock=time.monotonic, media=None):
+    def __init__(self, token, motion_port, voice_port, clock=time.monotonic, media=None, wall=time.time):
         self.token, self.motion_port, self.voice_port = token, motion_port, voice_port
         self.media = media or Media(os.environ.get('DUCK_MEDIA_URL', 'http://127.0.0.1:9528'))
         self.media_lock = threading.Lock()
         self.video = VideoStream(self.media)
         self.last_snapshot = None
         self.last_snapshot_at = None
-        self.clock = clock
+        self.clock, self.wall = clock, wall
         self.started = clock()
+        self.recent_ids = deque(maxlen=RECENT_COMMAND_IDS)
         self.commands = queue.Queue()
         self.client = None
         self.session = None
@@ -73,10 +102,7 @@ class CloudLink:
         self.next_telemetry = 0.
         self.last_telemetry = None
         self.stop_event = threading.Event()
-        try:
-            self.version = (ROOT / 'version.txt').read_text().strip()
-        except OSError:
-            self.version = ''
+        self.version = app_version()
 
     def status(self):
         return dict(state=self.state, provisioned=cloud_settings.is_provisioned(), duid=self.duid,
@@ -227,8 +253,19 @@ class CloudLink:
     def run_command(self, msg):
         print(f'[cloud] command: {msg.command_raw}', flush=True)
         is_ok, message = False, ''
+        args, command_id, sent_at = split_tag(msg.command_args)
+        if command_id is not None:
+            if command_id in self.recent_ids:
+                self._finish(msg, True, 'already received')
+                return
+            age = self.wall() - sent_at
+            if TAGGED_COMMAND_MAX_AGE_S < age < CLOCK_SANITY_S:
+                # Not remembered: the dashboard's re-send, with a fresh time, still runs.
+                self._finish(msg, False, f'expired: /IOTCONNECT delivered it {age:.0f} s after it was sent')
+                return
+            self.recent_ids.append(command_id)
         try:
-            operation, value = translate(msg.command_name, msg.command_args)
+            operation, value = translate(msg.command_name, args)
             if operation in ('media', 'snapshot'):
                 if not self.media_lock.acquire(blocking=False):
                     raise CommandError('busy: the previous camera or speaker command is still running')
@@ -249,7 +286,12 @@ class CloudLink:
         self._finish(msg, is_ok, message)
 
     def _finish(self, msg, is_ok, message):
-        self.last_command = msg.command_raw[:100]
+        raw = msg.command_raw
+        tag = (msg.command_args or [''])[-1]
+        if split_tag([tag])[1] is not None and len(raw) > 100:
+            # Keep the tag when a long "say" is shortened: the dashboard looks for it in telemetry.
+            raw = raw[:99 - len(tag)] + ' ' + tag
+        self.last_command = raw[:100]
         self.last_result = f"{'ok' if is_ok else 'failed'}: {message}"[:200]
         self.next_telemetry = min(self.next_telemetry, self.clock() + TELEMETRY_AFTER_COMMAND_S)
         print(f"[cloud] {'ok' if is_ok else 'failed'}: {message}", flush=True)

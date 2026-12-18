@@ -8,10 +8,21 @@
 # Run this on a machine where `aws` is configured with your own credentials
 # (this repo/session never holds any).
 #
-# No /IOTCONNECT secret is needed here: this dashboard has no server-side
-# solution key at all (see lambda_function.py's header comment) - each person
-# who signs in supplies their own solution key/environment/login in the
-# browser. This script just stands up the compute.
+# Portal mode (sign-up, and the app locked to one /IOTCONNECT account) is set by
+# portal.env next to this script, if it exists, or by the same variables in the
+# environment. It needs a Secrets Manager secret holding
+# {solution_key, admin_user, admin_pass, env, pf}; this script only gives the
+# Lambda read access to it, and never reads it. Without portal settings, each
+# person who signs in supplies their own solution key/environment/login in the
+# browser, and no /IOTCONNECT secret is involved.
+#
+# Portal variables (see portal.py):
+#   PORTAL_SECRET_ID      the secret's name; empty turns portal mode off
+#   PORTAL_PARENT         entity GUID sign-ups are created under
+#   USER_ROLE             role GUID sign-ups get
+#   TEMPLATE_GUID         the xgoduck template's GUID (looked up by code if empty)
+#   SIGNUP_CODE           if set, sign-up requires this code. Keep it out of portal.env
+#   MAX_SIGNUPS, MAX_DEVICES_PER_USER, DEVICE_EXTRA   limits and device fields
 #
 # Optional environment variables:
 #   TEMPLATE_CODE    device-template code the device picker is limited to
@@ -28,6 +39,12 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
+# PORTAL_SECRET_ID set in the environment, even to "", skips portal.env:
+#   PORTAL_SECRET_ID= ./deploy.sh      deploys without portal mode
+if [ -f portal.env ] && [ -z "${PORTAL_SECRET_ID+set}" ]; then
+  set -a; . ./portal.env; set +a
+fi
+PORTAL_SECRET_ID="${PORTAL_SECRET_ID-}"
 TEMPLATE_CODE="${TEMPLATE_CODE-xgoduck}"
 AWS_REGION="${AWS_REGION:-us-east-1}"
 FUNCTION_NAME="${FUNCTION_NAME:-xgoduck-dashboard-api}"
@@ -50,21 +67,32 @@ else
 fi
 aws iam attach-role-policy --role-name "$ROLE_NAME" \
   --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole >/dev/null
+if [ -n "$PORTAL_SECRET_ID" ]; then
+  SECRET_ARN=$(aws secretsmanager describe-secret --secret-id "$PORTAL_SECRET_ID" --region "$AWS_REGION" \
+    --query ARN --output text)
+  aws iam put-role-policy --role-name "$ROLE_NAME" --policy-name portal-secret --policy-document \
+    "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":\"secretsmanager:GetSecretValue\",\"Resource\":\"$SECRET_ARN\"}]}"
+  echo "  role can read $PORTAL_SECRET_ID (portal mode)"
+else
+  aws iam delete-role-policy --role-name "$ROLE_NAME" --policy-name portal-secret >/dev/null 2>&1 || true
+  echo "  no PORTAL_SECRET_ID: bring-your-own-account mode"
+fi
 ROLE_ARN=$(aws iam get-role --role-name "$ROLE_NAME" --query Role.Arn --output text)
 
 # --- 2. package --------------------------------------------------------
 echo "== packaging"
 TMPZIP=$(mktemp -u /tmp/xgoduck-dashboard-XXXXXX.zip)
-zip -j "$TMPZIP" lambda_function.py iotc_client.py >/dev/null
+zip -j "$TMPZIP" lambda_function.py iotc_client.py portal.py >/dev/null
 echo "  $TMPZIP ($(du -h "$TMPZIP" | cut -f1))"
 
 # --- 3. Lambda -----------------------------------------------------------
 echo "== Lambda: $FUNCTION_NAME"
+export TEMPLATE_CODE PAGE_URL PORTAL_SECRET_ID
 ENV_JSON=$(python3 -c "
-import json
-env = {}
-env['TEMPLATE_CODE'] = '$TEMPLATE_CODE'
-env['PAGE_URL'] = '$PAGE_URL'
+import json, os
+names = ['TEMPLATE_CODE', 'PAGE_URL', 'PORTAL_SECRET_ID', 'PORTAL_PARENT', 'USER_ROLE', 'TEMPLATE_GUID',
+         'SIGNUP_CODE', 'MAX_SIGNUPS', 'MAX_DEVICES_PER_USER', 'DEVICE_EXTRA']
+env = {n: os.environ[n] for n in names if os.environ.get(n) or n in ('TEMPLATE_CODE', 'PAGE_URL')}
 print(json.dumps({'Variables': env}))
 ")
 if aws lambda get-function --function-name "$FUNCTION_NAME" --region "$AWS_REGION" >/dev/null 2>&1; then
@@ -117,5 +145,9 @@ echo
 echo "Done. API: $URL/"
 echo "dashboard.html calls the API at its API_BASE constant. If that isn't $URL/,"
 echo "change API_BASE and push, so GitHub Pages publishes the page with it."
-echo "Each person signs in with their own /IOTCONNECT solution key, environment,"
-echo "email and password - nothing was baked into this deployment."
+if [ -n "$PORTAL_SECRET_ID" ]; then
+  echo "Portal mode: locked to the account in $PORTAL_SECRET_ID, with sign-up."
+else
+  echo "Each person signs in with their own /IOTCONNECT solution key, environment,"
+  echo "email and password - nothing was baked into this deployment."
+fi

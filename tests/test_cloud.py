@@ -322,6 +322,60 @@ class CloudLinkTest(unittest.TestCase):
         self.assertEqual(self.link.state, 'unprovisioned')
         self.assertIsNone(self.link.client)
 
+    def test_tagged_command_runs_once(self):
+        self.link.wall = lambda: 1766089001.
+        tag = '#k3j9x2ab@1766089000123'
+        self.assertEqual(self.run_command('forward 50 3 ' + tag, dict(status='accepted'))[1:], (2, 'accepted'))
+        self.assertEqual(self.requests[0][2]['twist'], [.1, 0., 0.])  # the tag isn't an argument
+        self.assertEqual(self.link.last_command, 'forward 50 3 ' + tag)
+        # The dashboard's re-send, or the late original: acknowledged, not run again.
+        self.assertEqual(self.run_command('forward 50 3 #k3j9x2ab@1766089003000', {})[1:], (2, 'already received'))
+        self.assertEqual(len(self.requests), 1)
+        self.assertEqual(self.run_command('stop #other123@1766089000500', dict(status='completed'))[1:],
+                         (2, 'completed'))
+        self.assertEqual(len(self.requests), 2)
+
+    def test_late_tagged_command_expires_but_its_resend_runs(self):
+        self.link.wall = lambda: 1766089027.
+        status, text = self.run_command('forward 50 2 #late1234@1766089000000', {})[1:]
+        self.assertEqual(status, 1)
+        self.assertIn('expired', text)
+        self.assertEqual(self.requests, [])
+        self.assertEqual(self.run_command('forward 50 2 #late1234@1766089025000', dict(status='accepted'))[1:],
+                         (2, 'accepted'))
+        self.assertEqual(len(self.requests), 1)
+
+    def test_tag_age_is_ignored_when_the_clock_is_far_off(self):
+        self.link.wall = lambda: 1766099000.
+        self.assertEqual(self.run_command('stand #clock123@1766089000000', dict(status='accepted'))[1:],
+                         (2, 'accepted'))
+
+    def test_untagged_and_text_commands(self):
+        self.link.wall = lambda: 1766089001.
+        self.assertEqual(self.run_command('stand', dict(status='accepted'))[1:], (2, 'accepted'))
+        self.assertEqual(self.run_command('stand', dict(status='accepted'))[1:], (2, 'accepted'))
+        self.assertEqual(len(self.requests), 2)
+        self.assertEqual(cloud_commands.split_tag(['hello', '#1', 'there']), (['hello', '#1', 'there'], None, None))
+        self.assertEqual(cloud_commands.split_tag(['hi', '#abcdef12@1766089000123']),
+                         (['hi'], 'abcdef12', 1766089000.123))
+        long_say = 'say ' + 'quack ' * 30 + '#saytag12@1766089000500'
+        name, *args = long_say.split()
+        msg = SimpleNamespace(command_name=name, command_args=args, command_raw=long_say, ack_id=None)
+        self.link._finish(msg, True, 'spoken')  # what the media worker calls
+        self.assertEqual(len(self.link.last_command), 100)
+        self.assertTrue(self.link.last_command.endswith(' #saytag12@1766089000500'))
+
+    def test_version_names_the_kit_and_tagged_commands(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'version.txt').write_text('0.3.6\n')
+            with patch.object(cloud_process, 'ROOT', root):
+                self.assertEqual(cloud_process.app_version(), '0.3.6 (tagged commands)')
+                (root / 'release.yaml').write_text('name: XGO-Duck AI\nrelease_label: 1.1.0\n')
+                self.assertEqual(cloud_process.app_version(), '1.1.0 (runtime 0.3.6, tagged commands)')
+        # The dashboard looks for this exact text before it tags commands.
+        self.assertIn('/tagged commands/.test(', (ROOT / 'cloud/dashboard/dashboard.html').read_text())
+
     def test_quack_does_not_block_the_command_loop(self):
         with patch.object(cloud_process.threading, 'Thread') as thread:
             self.assertEqual(self.run_command('quack greet', {})[1:], (2, 'playing greet'))
@@ -617,8 +671,9 @@ class DashboardLambdaTest(unittest.TestCase):
         self.assertEqual(snapshot, 'https://files/new.jpg')  # Relative paths can't be shown
         self.assertEqual(stamp, '2026-11-23T10:00:05.000Z')
         self.assertEqual(latest['posture'], 'standing')
-        self.assertEqual(history, [dict(t='2026-11-23T10:00:00.000Z', battery_v=8.2, tilt_deg=None, tof_mm=None),
-                                   dict(t='2026-11-23T10:00:05.000Z', battery_v=8.1, tilt_deg=2, tof_mm=None)])
+        blank = dict(tof_mm=None, cmd=None, cmd_result=None)
+        self.assertEqual(history, [dict(blank, t='2026-11-23T10:00:00.000Z', battery_v=8.2, tilt_deg=None),
+                                   dict(blank, t='2026-11-23T10:00:05.000Z', battery_v=8.1, tilt_deg=2)])
         self.assertIn('/Telemetry/attribute-history/device/duck-1/from/', client._req.call_args.args[1])
 
     def test_routes_need_a_session_and_point_to_the_page(self):
@@ -634,6 +689,26 @@ class DashboardLambdaTest(unittest.TestCase):
         self.assertEqual(page['statusCode'], 302)
         self.assertEqual(page['headers']['Location'], 'https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/')
         self.assertEqual(self.lf.TEMPLATE_CODE, 'xgoduck')
+
+    def test_command_gets_a_delivery_tag_stamped_by_the_backend(self):
+        def command(body):
+            event = {'requestContext': {'http': {'method': 'POST', 'path': '/api/dash/command'}},
+                     'headers': {'Authorization': 'Bearer t', 'X-Iotc-Solution-Key': 'k', 'X-Iotc-Env': 'poc'},
+                     'body': json.dumps(body)}
+            client = Mock(urls={'deviceBaseUrl': 'https://d'})
+            with patch.object(self.lf, 'iotc_client', return_value=client), patch('builtins.print'), \
+                    patch.object(self.lf.time, 'time', return_value=1766089000.1234):
+                out = self.lf.lambda_handler(event, None)
+            sent = client._req.call_args.kwargs['body']['parameterValue'] if client._req.called else None
+            return out['statusCode'], sent, json.loads(out['body']).get('tagged')
+        base = dict(deviceGuid='D', commandGuid='C')
+        self.assertEqual(command(dict(base, value='50 2', cmdId='k3j9x2ab')), (200, '50 2 #k3j9x2ab@1766089000123', True))
+        self.assertEqual(command(dict(base, value='', cmdId='k3j9x2ab')), (200, '#k3j9x2ab@1766089000123', True))
+        self.assertEqual(command(dict(base, value='50 2')), (200, '50 2', False))  # older pages and ducks: no tag
+        self.assertEqual(command(dict(base, value='', cmdId='bad id!'))[0], 400)
+        # The tag the backend writes is exactly what the duck strips.
+        self.assertEqual(cloud_commands.split_tag('50 2 #k3j9x2ab@1766089000123'.split()),
+                         (['50', '2'], 'k3j9x2ab', 1766089000.123))
 
     def test_page_calls_the_deployed_api(self):
         page = (ROOT / 'cloud/dashboard/dashboard.html').read_text()

@@ -61,6 +61,7 @@
     "pose": "All 14 articulated URDF joints at zero. ID 12 uses the unmirrored left profile with the fitted hip cover, matching the photo orientation. The horizontal guide marks the top of the cover, and the vertical guide follows the lower leg.",
     "mouth": "ID 34 has no articulated jaw in the URDF. Its picture marks the closed-mouth reference on the head mesh; it is not a simulated jaw joint."
   },
+  "neck_step": "Separate ID 30 centering after the 15-servo calibration (neck parallel to the torso), ported from upstream 0.3.10 (commit a05a348). It reuses the existing /api/cal/center endpoint.",
   "canonical_motor_ids": [
     10,
     11,
@@ -79,8 +80,8 @@
     34
   ],
   "sha256": {
-    "assets/calibrate.html": "f5c95bae5956c748da6af2699ecbdaf9acc087a56814d587634f4c8f21e65df8",
-    "assets/calibrate.js": "ad789da00d599109e8b17c46ef0a47cc6c2a58e3997f0afad6163a01d0407b20",
+    "assets/calibrate.html": "aa31a4e559861741cb6500decd22dedc3b82e6d9b2a5efda3d3b7d8d2483b1ff",
+    "assets/calibrate.js": "6b7d37b049fe1e12dc73288f6a30f5759d73f95943a149b24b757dcbfcbe804a",
     "assets/calibrate.css": "c07b331280520102e5ad03d2e2f0c7db4944380e3363575c908f82174810b9b9",
     "assets/imu-calibration-pose.png": "eb0415f86555cab9fb6f70d017b55aff6ad9dc6ec8e81775bac0a20177ff1da5",
     "assets/calibrate-joints.json": "78059f090b2f869203306a264dc8aef5242c71e4cbacf3a3c1acb929e1730989",

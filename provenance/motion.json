@@ -49,8 +49,8 @@
   },
   "sha256": {
     "assets/app.js": "be90649c01fc2fe8720e9afa933c54d3cdaf51197f087f7b948fe2b1666e51b7",
-    "assets/calibrate.html": "f5c95bae5956c748da6af2699ecbdaf9acc087a56814d587634f4c8f21e65df8",
-    "assets/calibrate.js": "ad789da00d599109e8b17c46ef0a47cc6c2a58e3997f0afad6163a01d0407b20",
+    "assets/calibrate.html": "aa31a4e559861741cb6500decd22dedc3b82e6d9b2a5efda3d3b7d8d2483b1ff",
+    "assets/calibrate.js": "6b7d37b049fe1e12dc73288f6a30f5759d73f95943a149b24b757dcbfcbe804a",
     "assets/imu-calibration-pose.png": "eb0415f86555cab9fb6f70d017b55aff6ad9dc6ec8e81775bac0a20177ff1da5",
     "assets/index.html": "994801905ad678bbcc680cf784cab928116447508d2c6afbf5303f44f4f5005b",
     "assets/remote-control-notice.css": "887295a9125a3365e865756877c7b791b535550b06c7030a69a5388306d9efb3",

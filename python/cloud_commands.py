@@ -4,6 +4,7 @@
 
 """Turns /IOTCONNECT commands into MotionAccess actions. No IPC or SDK imports, so it runs on a PC."""
 import math
+import re
 
 # Full-speed values match the local control page limits (vx +0.2/-0.18 m/s, vy 0.3 m/s, yaw 1 rad/s).
 FORWARD_MPS = .2
@@ -58,6 +59,23 @@ USAGE = {
 
 class CommandError(ValueError):
     pass
+
+
+# The dashboard ends each command with a delivery tag, "#<id>@<sent, Unix ms>", e.g. "forward 50 2 #k3j9x2ab@1766089000123".
+# /IOTCONNECT sometimes delivers a command seconds late, so the dashboard re-sends one the duck hasn't
+# confirmed, with the same id. The id lets the duck run only the first copy that arrives, and the
+# time lets it skip a copy that arrives too late to still be wanted. Commands without a tag (the
+# /IOTCONNECT console) run as before.
+TAG_RE = re.compile(r'^#([A-Za-z0-9]{6,16})@(\d{10,13})$')
+
+
+def split_tag(args):
+    """Returns (args without the tag, id or None, sent time in Unix seconds or None)."""
+    args = list(args or [])
+    match = TAG_RE.match(args[-1]) if args else None
+    if not match:
+        return args, None, None
+    return args[:-1], match.group(1), int(match.group(2)) / 1000
 
 
 def _number(text, low, high, what):
