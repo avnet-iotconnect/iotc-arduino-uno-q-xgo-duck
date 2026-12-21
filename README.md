@@ -105,9 +105,9 @@ ssh arduino@<board-ip>
 Then download and run the installer on the board. It needs about 3.3 GB of free space.
 
 ```sh
-curl -fLO https://avnetpublicaccess.s3.us-east-1.amazonaws.com/xgoduck-iotconnect-1.1.0.zip
-python3 -m zipfile -e xgoduck-iotconnect-1.1.0.zip .
-bash xgoduck-iotconnect-1.1.0/install.sh
+curl -fLO https://avnetpublicaccess.s3.us-east-1.amazonaws.com/xgoduck-iotconnect-1.2.0.zip
+python3 -m zipfile -e xgoduck-iotconnect-1.2.0.zip .
+bash xgoduck-iotconnect-1.2.0/install.sh
 ```
 
 Enter the board's password when asked. The ZIP (608 MB) contains everything the board needs: the App with /IOTCONNECT,

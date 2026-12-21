@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XGO-Duck Dashboard</title>
+<title>XGO-Duck · Avnet /IOTCONNECT</title>
 <style>
 /* Same palette and theming as the rover and lvmcb dashboards. Dark is the default,
    light is a manual opt-in via the toggle, remembered in localStorage. */
@@ -39,6 +39,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 button.ghost{background:transparent;border:1px solid var(--border);color:var(--text-primary)}
 button.red{background:var(--critical)}
 button.red.ghost{background:transparent;color:var(--critical);border:1px solid var(--critical)}
+textarea{background:var(--page);color:var(--text-primary);border:1px solid var(--border);border-radius:8px;
+      padding:9px 11px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min-height:120px;resize:vertical}
 input{background:var(--page);color:var(--text-primary);border:1px solid var(--border);
       border-radius:8px;padding:9px 11px;font:inherit;width:100%}
 input[type=range]{padding:0;border:0;background:none;accent-color:var(--series-1)}
@@ -85,31 +87,244 @@ label{display:block;font-size:.78rem;color:var(--text-secondary);margin:9px 0 4p
 .shot img{display:block;width:100%;height:auto}
 .shot p{margin:10px 12px;font-size:.82rem;color:var(--text-muted);text-align:center}
 .hidden{display:none}
+/* ---- portal mode (sign-up app) vs bring-your-own-account ---- */
+body.portal-mode .byo,body:not(.portal-mode) .portal{display:none!important}
+a{color:var(--series-1)}
+.linkbtn{background:none;border:0;padding:0;color:var(--series-1);font-weight:600;cursor:pointer;font-size:inherit}
+/* ---- landing ---- */
+.nav{display:flex;align-items:center;gap:10px;padding:6px 0 14px}
+.hero{display:grid;gap:26px;align-items:center;padding:26px 0 34px}
+@media(min-width:900px){.hero{grid-template-columns:1.05fr 1fr}}
+.hero h1{font-size:clamp(2rem,4.4vw,3.1rem);line-height:1.08;margin:0 0 14px;letter-spacing:-.5px}
+.hero p.lead{font-size:1.08rem;color:var(--text-secondary);margin:0 0 20px;max-width:560px}
+.hero img{width:100%;border-radius:16px;border:1px solid var(--border);display:block}
+.cta{display:flex;gap:10px;flex-wrap:wrap}.cta button{padding:12px 20px;font-size:1rem}
+.section{padding:22px 0}.section>h2{font-size:1.35rem;margin:0 0 14px}
+.features{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.features .card{margin:0}.features h3{margin:0 0 6px;font-size:1rem}.features p{margin:0;color:var(--text-secondary);font-size:.9rem}
+.steps{counter-reset:step;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.steps .card{margin:0;position:relative;padding-top:42px}
+.steps .card::before{counter-increment:step;content:counter(step);position:absolute;top:12px;left:16px;
+ width:24px;height:24px;border-radius:50%;background:var(--series-1);color:#fff;font-weight:700;font-size:.85rem;
+ display:flex;align-items:center;justify-content:center}
+.steps h3{margin:0 0 6px;font-size:1rem}.steps p{margin:0;color:var(--text-secondary);font-size:.9rem}
+.gallery{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.gallery figure{margin:0}.gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;border:1px solid var(--border);display:block}
+.gallery figcaption{font-size:.8rem;color:var(--text-muted);margin-top:5px}
+.videos{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.videos iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+.links{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.links a{display:block;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface-1);
+ text-decoration:none;color:var(--text-primary);font-weight:600}
+.links a span{display:block;font-weight:400;font-size:.82rem;color:var(--text-muted)}
+/* ---- my ducks ---- */
+.empty{text-align:center;padding:34px 16px}.empty h2{font-size:1.2rem!important;text-transform:none!important;letter-spacing:0!important;color:var(--text-primary)!important}
+.empty .cta{justify-content:center;margin-top:16px}
+.devrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)}
+.devrow:last-child{border-bottom:0}.devrow b{flex:1;min-width:140px}
+.devrow button{padding:7px 12px;font-size:.84rem}
+pre.cmd{background:var(--page);border:1px solid var(--border);border-radius:8px;padding:9px 11px;
+ font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:6px 0}
+ol.howto{padding-left:20px;margin:6px 0 0}ol.howto li{margin:0 0 10px;color:var(--text-secondary);font-size:.9rem}
 footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:center}
 </style></head><body><div class="wrap">
+
+<div id="landing" class="hidden">
+ <div class="nav">
+  <div class="brand">Avnet<span class="slash">/</span><span>IOTCONNECT</span><span class="prod">&nbsp;&middot; XGO-Duck</span></div>
+  <span class="spacer"></span>
+  <button class="ghost" data-go="login">Log in</button>
+  <button data-go="signup">Sign up</button>
+ </div>
+ <div class="hero">
+  <div>
+   <h1>A walking robot duck you can drive from anywhere</h1>
+   <p class="lead">XGO-Duck is a two-legged robot that balances and walks with on-board neural networks, all on one
+    Arduino UNO Q. Connect it to Avnet /IOTCONNECT and drive it, watch its camera and hear it talk from your browser.</p>
+   <div class="cta">
+    <button data-go="signup">Create a free account</button>
+    <button class="ghost" data-go="login">Log in</button>
+   </div>
+  </div>
+  <img src="images/xgo-duck-somersault.webp" alt="XGO-Duck performing a somersault in a looping animation">
+ </div>
+
+ <div class="section">
+  <h2>What it does</h2>
+  <div class="features">
+   <div class="card"><h3>Walks and balances</h3><p>Eight neural-network policies for walking, sitting, getting up, picking up, kicking
+    and tumbling run on the board itself. No cloud needed to stay upright.</p></div>
+   <div class="card"><h3>Cloud control</h3><p>Walk, turn, sit, stand and do tricks from this dashboard over /IOTCONNECT,
+    with live status, battery and tilt.</p></div>
+   <div class="card"><h3>Camera and voice</h3><p>Take snapshots, stream live WebRTC video to the /IOTCONNECT console,
+    and have the duck speak typed text with an on-board voice.</p></div>
+   <div class="card"><h3>One board, two processors</h3><p>The UNO Q's Linux side runs the motion AI and cloud link;
+    its microcontroller drives 15 servos and the IMU in real time.</p></div>
+  </div>
+ </div>
+
+ <div class="section">
+  <h2>Get started</h2>
+  <div class="steps">
+   <div class="card"><h3>Build the duck</h3><p>Get the <a href="https://shop.xgorobot.com/products/xgo-duck-biped-robot-electronics-kit-with-audio-video-arduino-uno-q-not-included" target="_blank" rel="noopener">XGO-Duck kit</a>
+    from Luwu Dynamics and an Arduino UNO Q, then follow the build guide.</p></div>
+   <div class="card"><h3>Install the App</h3><p>Install the XGO-Duck App on the UNO Q and calibrate the servos and IMU
+    with its built-in pages.</p></div>
+   <div class="card"><h3>Create your account</h3><p>Sign up here. You get your own private space in /IOTCONNECT.</p></div>
+   <div class="card"><h3>Add your duck</h3><p>Paste the certificate the duck prints, copy back the file this site gives you,
+    and drive it from anywhere.</p></div>
+  </div>
+ </div>
+
+ <div class="section">
+  <h2>Up close</h2>
+  <div class="gallery">
+   <figure><img src="images/xgo-duck-hero.jpg" alt="XGO-Duck standing on a workbench" loading="lazy"><figcaption>Printed body, articulated legs, movable head and beak</figcaption></figure>
+   <figure><img src="images/xgo-duck-open-beak.jpg" alt="Front view of XGO-Duck with its beak open" loading="lazy"><figcaption>Four neck and head joints and a mouth servo</figcaption></figure>
+   <figure><img src="images/xgo-duck-rear.jpg" alt="Rear view showing the controller stack and servo wiring" loading="lazy"><figcaption>Controller stack and wiring you can inspect</figcaption></figure>
+  </div>
+ </div>
+
+ <div class="section hidden" id="videosection">
+  <h2>Videos</h2>
+  <div class="videos" id="videos"></div>
+ </div>
+
+ <div class="section">
+  <h2>Learn more</h2>
+  <div class="links">
+   <a href="https://github.com/avnet-iotconnect/iotc-arduino-uno-q-xgo-duck" target="_blank" rel="noopener">GitHub repository<span>Source, build guide and App downloads</span></a>
+   <a href="https://github.com/avnet-iotconnect/iotc-arduino-uno-q-xgo-duck/blob/main/docs/iotconnect.md" target="_blank" rel="noopener">/IOTCONNECT guide<span>How the duck connects, and every command</span></a>
+   <a href="https://github.com/avnet-iotconnect/iotc-arduino-uno-q-xgo-duck/blob/main/docs/calibration-guide.md" target="_blank" rel="noopener">Calibration guide<span>Servo centers, neck, IMU and default pose</span></a>
+   <a href="https://wiki.xgorobot.com/kb/the-xgo-series-robot/models/duck" target="_blank" rel="noopener">XGO-Duck wiki<span>Luwu Dynamics' hardware docs and FAQ</span></a>
+   <a href="https://www.iotconnect.io/" target="_blank" rel="noopener">Avnet /IOTCONNECT<span>The IoT platform behind this site</span></a>
+  </div>
+ </div>
+ <footer>XGO-Duck hardware and motion software by <a href="https://github.com/LuwuDynamics" target="_blank" rel="noopener">Luwu Dynamics</a>.
+  Photos: Luwu Dynamics. Somersault: CyberBionic Maker. Cloud demo by Avnet.</footer>
+</div>
+
+<div id="signupview" class="login hidden">
+ <div class="brand" style="justify-content:center;margin-bottom:16px;font-size:1.1rem">
+  Avnet<span class="slash">/</span><span>IOTCONNECT</span></div>
+ <p class="dim" style="text-align:center;margin-top:0">Create your account. You get your own private space in
+  /IOTCONNECT for your ducks.</p>
+ <div class="card">
+  <div class="two" style="gap:8px">
+   <div><label for="su-first">First name</label><input id="su-first" autocomplete="given-name"></div>
+   <div><label for="su-last">Last name</label><input id="su-last" autocomplete="family-name"></div>
+  </div>
+  <label for="su-email">Work email</label><input id="su-email" type="email" autocomplete="email">
+  <label for="su-company">Company</label><input id="su-company" autocomplete="organization">
+  <label for="su-password">Password</label><input id="su-password" type="password" autocomplete="new-password">
+  <p class="hint" style="margin-top:4px">8 or more characters, with an upper-case letter, a lower-case letter and a digit.</p>
+  <label for="su-password2">Confirm password</label><input id="su-password2" type="password" autocomplete="new-password">
+  <div id="su-code-row" class="hidden"><label for="su-code">Sign-up code</label><input id="su-code" autocomplete="off"></div>
+  <button id="signupbtn" style="width:100%;margin-top:14px">Create account</button>
+  <div id="signupstatus" style="margin-top:10px;font-size:.85rem"></div>
+  <p class="dim" style="font-size:.76rem;margin-bottom:0">Your name, email and company are used to create your
+   /IOTCONNECT account, and Avnet may contact you about it.<span id="privacy"></span></p>
+ </div>
+ <p style="text-align:center;font-size:.9rem">Already have an account? <button class="linkbtn" data-go="login">Log in</button>
+  &middot; <button class="linkbtn" data-go="home">Back</button></p>
+</div>
+
+<div id="homeview" class="hidden">
+ <header>
+  <div class="brand">Avnet<span class="slash">/</span><span>IOTCONNECT</span><span class="prod">&nbsp;&middot; XGO-Duck</span></div>
+  <span class="spacer"></span>
+  <span class="dim" id="whoami" style="font-size:.85rem"></span>
+  <button class="ghost themebtn" title="Toggle light/dark">&#9788;</button>
+  <button class="ghost signout">Sign out</button>
+ </header>
+
+ <div class="card empty hidden" id="nodevices">
+  <h2>No remote devices available</h2>
+  <p class="dim" style="margin:6px auto 0;max-width:520px">Add your duck to drive it from anywhere through /IOTCONNECT,
+   or control a duck near you over Bluetooth.</p>
+  <div class="cta">
+   <button class="addduck">Add a duck</button>
+   <button class="ghost bluetooth">Connect via Bluetooth</button>
+  </div>
+ </div>
+
+ <div class="card hidden" id="devicelist">
+  <h2>My ducks</h2>
+  <div id="devrows"></div>
+  <div class="row" style="margin-top:12px">
+   <button class="addduck ghost">Add a duck</button>
+   <button class="ghost bluetooth">Connect via Bluetooth</button>
+  </div>
+ </div>
+
+ <div class="card hidden" id="btcard">
+  <h2>Bluetooth control</h2>
+  <p id="btmsg" style="margin:6px 0 0"></p>
+ </div>
+
+ <div class="card hidden" id="addcard">
+  <h2>Add a duck</h2>
+  <p class="sub">The duck makes its own key and certificate; the key never leaves it.</p>
+  <ol class="howto">
+   <li>Install the XGO-Duck App on the duck, following the
+    <a href="https://github.com/avnet-iotconnect/iotc-arduino-uno-q-xgo-duck#readme" target="_blank" rel="noopener">build guide</a>.</li>
+   <li>Pick a Unique ID for the duck: letters, numbers and hyphens, for example <code>duck-ann-1</code>.</li>
+   <li>Connect to the duck with <code>ssh arduino@&lt;duck-ip&gt;</code> and run, with your Unique ID:
+    <pre class="cmd">bash ~/xgoduck-iotconnect-1.2.0/iotconnect.sh cert <span id="cert-uid">MYUNIQUEID</span></pre>
+    <span class="hint" style="display:block">Use the folder you extracted the installer to, if it's a different version.</span></li>
+   <li>Paste the Unique ID and the certificate it printed below.</li>
+  </ol>
+  <label for="add-uid">Unique ID</label><input id="add-uid" autocomplete="off" placeholder="duck-ann-1">
+  <label for="add-name">Name (optional)</label><input id="add-name" autocomplete="off" placeholder="Ann's duck">
+  <label for="add-cert">Certificate</label>
+  <textarea id="add-cert" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----"></textarea>
+  <div class="row" style="margin-top:12px">
+   <button id="addbtn">Add duck</button>
+   <button class="ghost" id="addcancel">Cancel</button>
+  </div>
+  <div id="addstatus" style="margin-top:10px;font-size:.85rem"></div>
+ </div>
+
+ <div class="card hidden" id="installcard">
+  <h2>Connect your duck</h2>
+  <p class="sub">Your browser downloaded <code>iotcDeviceConfig.json</code>. Install it on the duck:</p>
+  <ol class="howto">
+   <li>On the duck, run: <pre class="cmd">bash ~/xgoduck-iotconnect-1.2.0/iotconnect.sh config</pre></li>
+   <li>Open <code>iotcDeviceConfig.json</code> in a text editor, copy all of it, paste it into the SSH window, then press
+    <b>Enter</b> and <b>Ctrl+D</b>.</li>
+   <li>The script waits for the duck to connect and prints <code>/IOTCONNECT connected.</code></li>
+  </ol>
+  <div class="row" style="margin-top:6px"><button id="installdone">Open the dashboard</button></div>
+ </div>
+</div>
 
 <div id="loginview" class="login">
  <div class="brand" style="justify-content:center;margin-bottom:16px;font-size:1.1rem">
   Avnet<span class="slash">/</span><span>IOTCONNECT</span></div>
- <p class="dim" style="text-align:center;margin-top:0">This dashboard works with anyone's /IOTCONNECT
+ <p class="dim byo" style="text-align:center;margin-top:0">This dashboard works with anyone's /IOTCONNECT
   account. Sign in with your own solution key, environment, email and password.</p>
+ <p class="dim portal" style="text-align:center;margin-top:0">Log in to drive your XGO-Duck.</p>
  <div class="card">
+  <div class="byo">
   <label for="solkey">Solution key</label><input id="solkey" type="password" autocomplete="off">
   <label for="ioenv">Environment</label><input id="ioenv" autocomplete="off" placeholder="from Settings → Key Vault">
+  </div>
   <label for="email">Email</label><input id="email" type="email" autocomplete="username">
   <label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
-  <label style="display:flex;align-items:center;gap:7px;margin-top:11px;font-weight:400;color:var(--text-secondary)">
+  <label class="byo" style="display:flex;align-items:center;gap:7px;margin-top:11px;font-weight:400;color:var(--text-secondary)">
    <input type="checkbox" id="rememberme" style="width:auto"> Remember the solution key/environment on this device
   </label>
   <button id="loginbtn" style="width:100%;margin-top:14px">Sign in</button>
   <div id="loginstatus" style="margin-top:10px;font-size:.85rem"></div>
-  <p class="dim" style="font-size:.76rem;margin-bottom:0">
+  <p class="dim byo" style="font-size:.76rem;margin-bottom:0">
    The solution key and password go to this dashboard's own backend over HTTPS. The password is traded once
    for a session token. The solution key is resent with every request, so it stays in this tab's session
    storage (or this browser's local storage, if you check the box above) while you're signed in.
    Use a private window on a shared computer.
   </p>
  </div>
+ <p class="portal" style="text-align:center;font-size:.9rem">No account yet? <button class="linkbtn" data-go="signup">Sign up</button>
+  &middot; <button class="linkbtn" data-go="home">Back</button></p>
 </div>
 
 <div id="dash" class="hidden">
@@ -119,8 +334,9 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
   <select id="devsel" title="Duck" autocomplete="off"></select>
   <span class="pill" id="livepill" title="Live while the duck's last telemetry (sent every 5 s) is under 20 s old">&hellip;</span>
   <span class="spacer"></span>
-  <button class="ghost" id="themebtn" title="Toggle light/dark">&#9788;</button>
-  <button class="ghost" id="logout">Sign out</button>
+  <button class="ghost portal" id="myducks">My ducks</button>
+  <button class="ghost themebtn" id="themebtn" title="Toggle light/dark">&#9788;</button>
+  <button class="ghost signout" id="logout">Sign out</button>
  </header>
 
  <div class="shell">
@@ -243,14 +459,18 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
 
 <script>
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+// Landing-page extras. VIDEOS: YouTube embed URLs (https://www.youtube.com/embed/<id>), shown in "Videos".
+const VIDEOS=[];
+const PRIVACY_URL="";
 const PLATFORM="aws";
 // The backend (lambda_function.py, deployed with deploy.sh). GitHub Pages serves this page.
 // Fixed here on purpose: a link must not be able to send the sign-in form somewhere else.
 const API_BASE="https://g8k0vqrnqf.execute-api.us-east-1.amazonaws.com/";
 const LIVE_S=20;  // telemetry every 5 s (python/cloud_process.py)
 const S={token:null,solutionKey:null,env:null,devices:[],device:null,
-        commands:{},cmdsByTpl:{},poll:null,booting:false,seen:null,pending:{},fastPoll:null};
+        commands:{},cmdsByTpl:{},poll:null,booting:false,seen:null,pending:{},fastPoll:null,
+        portal:false,signupCode:false,me:null};
 // /IOTCONNECT sometimes delivers a command seconds late, or only when the next one is sent. Each command
 // carries an id; it's re-sent with the same id until the duck's telemetry shows it, and the duck runs
 // only the first copy that arrives (python/cloud_process.py). Telemetry follows a command by about 3 s.
@@ -260,12 +480,13 @@ const RESEND_S=3,MAX_SENDS=4,FAST_POLL_MS=1000;
 
 /* ---------- theme ---------- */
 try{const t=localStorage.getItem("dashTheme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}
-$("themebtn").onclick=()=>{
+const toggleTheme=()=>{
  const next=(document.documentElement.getAttribute("data-theme")||"dark")==="dark"?"light":"dark";
  document.documentElement.setAttribute("data-theme",next);
  try{localStorage.setItem("dashTheme",next);}catch(e){}
  if(S.history)drawCharts(S.history);
 };
+document.querySelectorAll(".themebtn").forEach(b=>b.onclick=toggleTheme);
 
 /* ---------- log ---------- */
 function log(m,cls){
@@ -296,12 +517,13 @@ try{
 }catch(e){}
 $("loginbtn").onclick=async()=>{
  const email=$("email").value.trim(),password=$("password").value;
- const solutionKey=$("solkey").value.trim(),env=$("ioenv").value.trim();
- if(!solutionKey||!env){$("loginstatus").innerHTML='<span class="err">Enter your solution key and environment.</span>';return}
+ const solutionKey=S.portal?"":$("solkey").value.trim(),env=S.portal?"":$("ioenv").value.trim();
+ if(!S.portal&&(!solutionKey||!env)){$("loginstatus").innerHTML='<span class="err">Enter your solution key and environment.</span>';return}
  if(!email||!password){$("loginstatus").innerHTML='<span class="err">Enter your email and password.</span>';return}
  $("loginbtn").disabled=true;$("loginstatus").innerHTML="Signing in&hellip;";
  try{
   const j=await api("login",{method:"POST",body:JSON.stringify({email,password,solutionKey,env,pf:PLATFORM})});
+  if(S.portal){startSession(j.token);$("password").value="";await enterPortal();return}
   S.token=j.token;S.solutionKey=solutionKey;S.env=env;
   sessionStorage.setItem("dashSession",JSON.stringify({token:S.token,solutionKey,env}));
   if($("rememberme").checked)localStorage.setItem("dashRemember",JSON.stringify({solutionKey,env}));
@@ -309,7 +531,9 @@ $("loginbtn").onclick=async()=>{
   await boot();
  }catch(e){$("loginstatus").innerHTML='<span class="err">'+esc(e.message)+'</span>';$("loginbtn").disabled=false}
 };
-$("logout").onclick=()=>{sessionStorage.removeItem("dashSession");location.reload()};
+document.querySelectorAll(".signout").forEach(b=>b.onclick=()=>{
+ sessionStorage.removeItem("dashSession");location.hash="";location.reload();
+});
 
 async function boot(){
  // An auto-resumed session and a manual sign-in can both get here while /bootstrap is in flight.
@@ -317,7 +541,13 @@ async function boot(){
  S.booting=true;
  let b;
  try{b=await api("bootstrap");}
- catch(e){$("loginstatus").innerHTML='<span class="err">'+esc(e.message)+'</span>';$("loginbtn").disabled=false;S.booting=false;return}
+ catch(e){
+  S.booting=false;
+  if(S.portal&&!$("homeview").classList.contains("hidden"))return alert(e.message);
+  $("loginstatus").innerHTML='<span class="err">'+esc(e.message)+'</span>';$("loginbtn").disabled=false;return;
+ }
+ S.devices=b.devices;S.cmdsByTpl=b.commandsByTemplate||{};
+ if(S.portal&&!b.devices.length){S.booting=false;showHome();return}
  if(!b.devices.length){
   $("loginstatus").innerHTML='<span class="err">No device on this account uses the xgoduck template. '
    +'Create the duck device from cloud/templates/xgoduck-template.json.</span>';
@@ -326,9 +556,11 @@ async function boot(){
  S.devices=b.devices;S.cmdsByTpl=b.commandsByTemplate||{};
  $("devsel").innerHTML=S.devices.map((d,i)=>'<option value="'+i+'">'+esc(d.uniqueId)+'</option>').join("");
  $("devsel").onchange=()=>selectDevice(+$("devsel").value);
- $("loginview").classList.add("hidden");$("dash").classList.remove("hidden");
- log("signed in &mdash; "+S.devices.length+" device(s) available","ok");
- selectDevice(0);
+ showView("dash");
+ if(!S.signedInLogged)log("signed in &mdash; "+S.devices.length+" device(s) available","ok");
+ S.signedInLogged=true;
+ selectDevice(Math.max(0,S.devices.findIndex(d=>d.uniqueId===S.wantDevice)));
+ S.booting=false;
  if(!S.poll)S.poll=setInterval(refresh,3000);
 }
 function selectDevice(i){
@@ -337,14 +569,166 @@ function selectDevice(i){
  log("viewing <b>"+esc(S.device.uniqueId)+"</b>","ok");
  refresh();
 }
-(async function tryResume(){
+
+/* ---------- views ----------
+   Portal mode (the backend's /config says so): a product page, sign-up, and "My ducks" for adding and
+   removing ducks, all in the one /IOTCONNECT account the backend is locked to. Otherwise this is the
+   bring-your-own-account dashboard: sign in with your own solution key and environment. */
+const VIEWS=["landing","loginview","signupview","homeview","dash"];
+function showView(id){
+ VIEWS.forEach(v=>$(v).classList.toggle("hidden",v!==id));
+ if(id!=="dash"&&S.poll){clearInterval(S.poll);S.poll=null;}
+ window.scrollTo(0,0);
+}
+function routeSignedOut(){
+ const h=location.hash.replace("#","");
+ if(!S.portal)return showView("loginview");
+ showView(h==="login"?"loginview":h==="signup"?"signupview":"landing");
+}
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
+ const to=b.dataset.go;location.hash=to==="home"?"":to;
+});
+window.addEventListener("hashchange",()=>{if(!S.token)routeSignedOut()});
+function startSession(token){
+ S.token=token;S.solutionKey=null;S.env=null;
+ sessionStorage.setItem("dashSession",JSON.stringify({token,portal:true}));
+ history.replaceState(null,"",location.pathname);
+}
+(async function init(){
+ try{const c=await api("config");S.portal=!!c.portal;S.signupCode=!!c.signupCode;}
+ catch(e){S.portal=false;}  // an older backend has no /config
+ document.body.classList.toggle("portal-mode",S.portal);
+ $("su-code-row").classList.toggle("hidden",!S.signupCode);
+ if(PRIVACY_URL)$("privacy").innerHTML=' See the <a href="'+esc(PRIVACY_URL)+'" target="_blank" rel="noopener">privacy policy</a>.';
+ if(VIDEOS.length){
+  $("videos").innerHTML=VIDEOS.map(u=>'<iframe src="'+esc(u)+'" title="XGO-Duck video" loading="lazy" '
+   +'allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>').join("");
+  $("videosection").classList.remove("hidden");
+ }
  let sess=null;
  try{sess=JSON.parse(sessionStorage.getItem("dashSession")||"null");}catch(e){}
- if(sess&&sess.token&&sess.solutionKey&&sess.env){
+ if(S.portal&&sess&&sess.token&&sess.portal){S.token=sess.token;return enterPortal();}
+ if(!S.portal&&sess&&sess.token&&sess.solutionKey&&sess.env){
   S.token=sess.token;S.solutionKey=sess.solutionKey;S.env=sess.env;
-  await boot();
+  return boot();
  }
+ routeSignedOut();
 })();
+
+/* ---------- portal: sign-up ---------- */
+const PASSWORD_RE=/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,64}$/;
+$("signupbtn").onclick=async()=>{
+ const st=$("signupstatus"),v=id=>$(id).value.trim();
+ const body={firstName:v("su-first"),lastName:v("su-last"),email:v("su-email"),company:v("su-company"),
+  password:$("su-password").value,code:v("su-code"),tz:Intl.DateTimeFormat().resolvedOptions().timeZone||""};
+ const fail=m=>{st.innerHTML='<span class="err">'+m+'</span>'};
+ if(!body.firstName||!body.lastName)return fail("Enter your first and last name.");
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email))return fail("Enter a valid email address.");
+ if(!PASSWORD_RE.test(body.password))return fail("The password needs 8 or more characters, with an upper-case letter, a lower-case letter and a digit.");
+ if(body.password!==$("su-password2").value)return fail("The passwords don't match.");
+ if(S.signupCode&&!body.code)return fail("Enter the sign-up code.");
+ $("signupbtn").disabled=true;st.innerHTML="Creating your account&hellip; this takes a few seconds.";
+ try{
+  const j=await api("signup",{method:"POST",body:JSON.stringify(body)});
+  $("su-password").value=$("su-password2").value="";
+  if(!j.token){st.innerHTML='<span class="ok">Account created. Please log in.</span>';location.hash="login";return}
+  startSession(j.token);
+  await enterPortal();
+ }catch(e){fail(esc(e.message))}
+ finally{$("signupbtn").disabled=false}
+};
+
+/* ---------- portal: my ducks ---------- */
+async function enterPortal(){
+ try{
+  const [me,b]=await Promise.all([api("me"),api("bootstrap")]);
+  S.me=me;S.devices=b.devices;S.cmdsByTpl=b.commandsByTemplate||{};
+ }catch(e){
+  // An expired or rejected token: back to the log-in form.
+  sessionStorage.removeItem("dashSession");S.token=null;
+  showView("loginview");$("loginbtn").disabled=false;
+  $("loginstatus").innerHTML='<span class="err">'+esc(e.message)+'. Please log in again.</span>';
+  return;
+ }
+ $("whoami").textContent=S.me.email||"";
+ if(S.devices.length)return boot();
+ showHome();
+}
+function showHome(){
+ if(S.poll){clearInterval(S.poll);S.poll=null;}
+ const n=S.devices.length,manage=!!(S.me&&S.me.canManageDevices);
+ $("nodevices").classList.toggle("hidden",n>0);
+ $("devicelist").classList.toggle("hidden",n===0);
+ $("devrows").innerHTML=S.devices.map((d,i)=>'<div class="devrow"><b>'+esc(d.uniqueId)+'</b>'
+  +'<button data-open="'+i+'">Open dashboard</button>'
+  +(manage?'<button class="ghost" data-config="'+i+'">Download config</button>'
+   +'<button class="red ghost" data-remove="'+i+'">Remove</button>':'')+'</div>').join("");
+ document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{S.wantDevice=S.devices[+b.dataset.open].uniqueId;boot()});
+ document.querySelectorAll("[data-config]").forEach(b=>b.onclick=()=>downloadConfig(S.devices[+b.dataset.config].uniqueId,b));
+ document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>removeDuck(S.devices[+b.dataset.remove].uniqueId,b));
+ document.querySelectorAll(".addduck").forEach(b=>b.classList.toggle("hidden",!manage));
+ if(!manage&&n===0)$("nodevices").querySelector("p").textContent=
+  "This account wasn't created on this site, so add ducks in the /IOTCONNECT console. You can still connect over Bluetooth.";
+ showView("homeview");
+}
+$("myducks").onclick=()=>showHome();
+async function reloadDevices(){
+ const b=await api("bootstrap");S.devices=b.devices;S.cmdsByTpl=b.commandsByTemplate||{};
+}
+function saveFile(name,obj){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)+"\n"],{type:"application/json"}));
+ const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function downloadConfig(uid,btn){
+ btn.disabled=true;
+ try{saveFile("iotcDeviceConfig.json",await api("device/config?uniqueId="+encodeURIComponent(uid)));}
+ catch(e){alert(e.message)}
+ finally{btn.disabled=false}
+}
+async function removeDuck(uid,btn){
+ if(!confirm("Remove "+uid+" from your account? It disconnects from /IOTCONNECT, and adding it back needs a new "
+  +"certificate setup."))return;
+ btn.disabled=true;
+ try{await api("device/remove",{method:"POST",body:JSON.stringify({uniqueId:uid})});await reloadDevices();showHome();}
+ catch(e){alert(e.message);btn.disabled=false}
+}
+document.querySelectorAll(".addduck").forEach(b=>b.onclick=()=>{
+ $("installcard").classList.add("hidden");$("btcard").classList.add("hidden");
+ $("addcard").classList.remove("hidden");$("addstatus").textContent="";$("add-uid").focus();
+});
+$("addcancel").onclick=()=>$("addcard").classList.add("hidden");
+$("add-uid").oninput=()=>{$("cert-uid").textContent=$("add-uid").value.trim()||"MYUNIQUEID"};
+$("addbtn").onclick=async()=>{
+ const st=$("addstatus"),uniqueId=$("add-uid").value.trim(),displayName=$("add-name").value.trim();
+ const certificate=$("add-cert").value.trim();
+ const fail=m=>{st.innerHTML='<span class="err">'+m+'</span>'};
+ if(!/^[A-Za-z0-9][A-Za-z0-9-]{2,39}$/.test(uniqueId))return fail("The Unique ID needs 3-40 letters, numbers and hyphens.");
+ if(!certificate.startsWith("-----BEGIN CERTIFICATE-----")||!certificate.endsWith("-----END CERTIFICATE-----"))
+  return fail("Paste the whole certificate, from -----BEGIN CERTIFICATE----- to -----END CERTIFICATE-----.");
+ $("addbtn").disabled=true;st.innerHTML="Adding your duck&hellip;";
+ try{
+  const j=await api("device/add",{method:"POST",body:JSON.stringify({uniqueId,displayName,certificate})});
+  saveFile("iotcDeviceConfig.json",j.config);
+  $("add-uid").value=$("add-name").value=$("add-cert").value="";$("cert-uid").textContent="MYUNIQUEID";
+  $("addcard").classList.add("hidden");
+  await reloadDevices();S.wantDevice=uniqueId;showHome();
+  $("installcard").classList.remove("hidden");$("installcard").scrollIntoView({behavior:"smooth"});
+ }catch(e){fail(esc(e.message))}
+ finally{$("addbtn").disabled=false}
+};
+$("installdone").onclick=()=>boot();
+
+/* ---------- Bluetooth ----------
+   Local control over Web Bluetooth needs a Bluetooth service in the duck App, which isn't released yet. */
+document.querySelectorAll(".bluetooth").forEach(b=>b.onclick=()=>{
+ $("addcard").classList.add("hidden");$("installcard").classList.add("hidden");
+ $("btmsg").innerHTML=navigator.bluetooth
+  ?"Bluetooth control of a nearby duck is coming in an upcoming duck App update. Until then, add your duck to drive it through /IOTCONNECT."
+  :"Bluetooth control needs Chrome or Edge on a computer or Android phone; iPhone and iPad browsers don't support Web Bluetooth. "
+   +"It's coming in an upcoming duck App update.";
+ $("btcard").classList.remove("hidden");
+});
 
 /* ---------- commands ----------
    Values are checked against the duck's limits (python/cloud_commands.py) before sending.

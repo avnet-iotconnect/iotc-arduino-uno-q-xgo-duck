@@ -13,7 +13,7 @@ If several XGO-Duck Apps are installed and none is the default App, the installe
 To roll back, hold Duck up, stop the new App, and set up the old one from its folder. This needs internet access:
 
 ```sh
-arduino-app-cli app stop /var/lib/arduino-app-cli/releases/xgoduck-iotconnect-1-1-0
+arduino-app-cli app stop /var/lib/arduino-app-cli/releases/xgoduck-iotconnect-1-2-0
 cd <old-app-folder>
 bash tools/install-ai-support.sh && sudo bash tools/router-2m.sh && arduino-app-cli app start "$PWD"
 ```
@@ -25,7 +25,7 @@ bash tools/install-ai-support.sh && sudo bash tools/router-2m.sh && arduino-app-
 | `The download is damaged` | Delete the ZIP and the extracted folder, and download again |
 | `... MB free. The installer needs ... MB` | Delete the ZIP and Apps you no longer use, then run `install.sh` again |
 | The install was interrupted | Run `install.sh` again |
-| `not answering on port 9527` | Run `arduino-app-cli app logs /var/lib/arduino-app-cli/releases/xgoduck-iotconnect-1-1-0` |
+| `not answering on port 9527` | Run `arduino-app-cli app logs /var/lib/arduino-app-cli/releases/xgoduck-iotconnect-1-2-0` |
 | `Port 80 is already in use` | Stop the other web server on the board, then run `install.sh` again |
 
 ## Building the Install ZIP

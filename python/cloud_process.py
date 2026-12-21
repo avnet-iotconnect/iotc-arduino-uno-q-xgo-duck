@@ -59,7 +59,7 @@ TAGGED_COMMANDS = 'tagged commands'
 
 
 def app_version():
-    """'<kit release> (runtime <upstream version>, tagged commands)', e.g. '1.1.0 (runtime 0.3.6, tagged commands)'."""
+    """'<kit release> (runtime <upstream version>, tagged commands)', e.g. '1.2.0 (runtime 0.3.6, tagged commands)'."""
     try:
         runtime = (ROOT / 'version.txt').read_text().strip()
     except OSError:

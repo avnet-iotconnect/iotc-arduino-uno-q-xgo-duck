@@ -28,7 +28,7 @@ import tempfile
 import urllib.request
 import zipfile
 
-VERSION = '1.1.0'
+VERSION = '1.2.0'
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent

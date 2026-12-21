@@ -65,7 +65,7 @@ Replace `MYUNIQUEID` with a Unique ID for this duck, e.g. `xgoduck-lab`.
 It can contain letters, numbers and hyphens.
 
 ```sh
-bash ~/xgoduck-iotconnect-1.1.0/iotconnect.sh cert MYUNIQUEID
+bash ~/xgoduck-iotconnect-1.2.0/iotconnect.sh cert MYUNIQUEID
 ```
 
 The script prints the certificate from `-----BEGIN CERTIFICATE-----` to `-----END CERTIFICATE-----`.
@@ -89,7 +89,7 @@ Running it again with the same Unique ID prints the same certificate.
 On the board, run:
 
 ```sh
-bash ~/xgoduck-iotconnect-1.1.0/iotconnect.sh config
+bash ~/xgoduck-iotconnect-1.2.0/iotconnect.sh config
 ```
 
 Open `iotcDeviceConfig.json` on the PC in a text editor, copy all of it, paste it into the SSH window, then press
@@ -223,7 +223,7 @@ Sent every 5 seconds, and about 1.5 seconds after each command.
 | `cloud_motion` | INTEGER | State of the local cloud switch |
 | `voice` | STRING | Voice assistant state |
 | `cpu_temp_c` | DECIMAL | UNO Q CPU temperature |
-| `version` | STRING | App version: the kit release and the runtime version, e.g. `1.1.0 (runtime 0.3.6, tagged commands)`. "tagged commands" tells the dashboard it can tag commands for re-sending |
+| `version` | STRING | App version: the kit release and the runtime version, e.g. `1.2.0 (runtime 0.3.6, tagged commands)`. "tagged commands" tells the dashboard it can tag commands for re-sending |
 | `up` | INTEGER | Seconds since the cloud link started |
 | `camera_ok` / `camera_on` | INTEGER | `1` when a USB camera is found, and while it's capturing |
 | `camera_fps` | DECIMAL | Measured camera capture rate |
@@ -256,7 +256,7 @@ The camera and speaker fields are left out if the board's media service isn't an
 
 ## 13. Upgrading a Duck Set Up With 1.0.0
 
-Install 1.1.0 as in [step 3 of the README](../README.md#3-install-xgo-duck). The certificate and configuration carry
+Install 1.2.0 as in [step 3 of the README](../README.md#3-install-xgo-duck). The certificate and configuration carry
 over, and the motion commands keep working with the old device.
 
 The camera and speaker commands need the new template, and snapshots and live video need a device created from it,
@@ -265,6 +265,6 @@ because File Support and the stream resource are fixed when a device is created:
 1. In the console, delete the duck's device, then the old `xgoduck` template.
 2. Import the new template ([step 3](#3-import-the-device-template)).
 3. Print the certificate again with the **same** Unique ID. It's unchanged:
-   `bash ~/xgoduck-iotconnect-1.1.0/iotconnect.sh cert MYUNIQUEID`
+   `bash ~/xgoduck-iotconnect-1.2.0/iotconnect.sh cert MYUNIQUEID`
 4. Create the device again ([step 5](#5-create-the-device-in-iotconnect)), choosing **WebRTC** as the stream resource.
 5. Download its configuration and install it ([step 6](#6-install-the-device-configuration)).
