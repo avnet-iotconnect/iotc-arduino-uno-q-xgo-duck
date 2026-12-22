@@ -22,6 +22,8 @@
 #   USER_ROLE             role GUID sign-ups get
 #   TEMPLATE_GUID         the xgoduck template's GUID (looked up by code if empty)
 #   SIGNUP_CODE           if set, sign-up requires this code. Keep it out of portal.env
+#   TURNSTILE_SITE_KEY    Cloudflare Turnstile site key (public); if set, sign-up needs a
+#                         solved CAPTCHA, and the secret must hold "turnstile_secret"
 #   MAX_SIGNUPS, MAX_DEVICES_PER_USER, DEVICE_EXTRA   limits and device fields
 #
 # Optional environment variables:
@@ -91,7 +93,7 @@ export TEMPLATE_CODE PAGE_URL PORTAL_SECRET_ID
 ENV_JSON=$(python3 -c "
 import json, os
 names = ['TEMPLATE_CODE', 'PAGE_URL', 'PORTAL_SECRET_ID', 'PORTAL_PARENT', 'USER_ROLE', 'TEMPLATE_GUID',
-         'SIGNUP_CODE', 'MAX_SIGNUPS', 'MAX_DEVICES_PER_USER', 'DEVICE_EXTRA']
+         'SIGNUP_CODE', 'TURNSTILE_SITE_KEY', 'MAX_SIGNUPS', 'MAX_DEVICES_PER_USER', 'DEVICE_EXTRA']
 env = {n: os.environ[n] for n in names if os.environ.get(n) or n in ('TEMPLATE_CODE', 'PAGE_URL')}
 print(json.dumps({'Variables': env}))
 ")

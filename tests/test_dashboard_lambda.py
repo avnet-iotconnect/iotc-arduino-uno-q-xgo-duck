@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import sys
 import unittest
+import urllib.error
+import urllib.parse
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'cloud' / 'dashboard'))
@@ -113,9 +115,11 @@ class PortalModeTest(unittest.TestCase):
             patch.object(portal, 'USER_ROLE', ROLE),
             patch.object(portal, 'TEMPLATE_GUID', TEMPLATE),
             patch.object(portal, 'SIGNUP_CODE', ''),
+            patch.object(portal, 'TURNSTILE_SITE_KEY', ''),
             patch.object(portal, '_tz_cache', None),
             patch.object(portal, 'creds', lambda: {'solution_key': 'SK', 'env': 'poc', 'pf': 'aws',
-                                                   'admin_user': 'admin@x', 'admin_pass': 'pw'}),
+                                                   'admin_user': 'admin@x', 'admin_pass': 'pw',
+                                                   'turnstile_secret': 'TS-SECRET'}),
             patch.object(portal, 'admin', lambda: self.iotc),
             patch.object(portal, 'client', lambda user_token=None: self.iotc),
         ]
@@ -130,7 +134,9 @@ class PortalModeTest(unittest.TestCase):
         return body
 
     def test_config_reports_portal_mode(self):
-        self.assertEqual(call(event('GET', '/api/dash/config')), (200, {'portal': True, 'signupCode': False}))
+        self.assertEqual(call(event('GET', '/api/dash/config')), (200, {'portal': True, 'signupCode': False, 'captcha': ''}))
+        with patch.object(portal, 'TURNSTILE_SITE_KEY', '0x4AAA-site'):
+            self.assertEqual(call(event('GET', '/api/dash/config'))[1]['captcha'], '0x4AAA-site')
 
     def test_signup_creates_entity_and_user_then_signs_in(self):
         with patch('builtins.print') as log:
@@ -154,6 +160,47 @@ class PortalModeTest(unittest.TestCase):
         with patch.object(portal, 'SIGNUP_CODE', 'DUCK26'), patch('builtins.print'):
             self.assertEqual(call(event('POST', '/api/dash/signup', self.signup_body()))[0], 403)
             self.assertEqual(call(event('POST', '/api/dash/signup', self.signup_body(code='DUCK26')))[0], 200)
+
+    def test_signup_captcha(self):
+        sent = []
+
+        class Reply:
+            def __init__(self, body):
+                self.body = body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self):
+                return self.body
+
+        def fake_urlopen(req, timeout=None):
+            sent.append((req.full_url, urllib.parse.parse_qs(req.data.decode())))
+            ok = sent[-1][1]['response'] == ['good-token']
+            return Reply(json.dumps({'success': ok, 'error-codes': [] if ok else ['invalid-input-response']}).encode())
+
+        creates = lambda: [c for c in self.iotc.calls if c[0] == 'create_entity']
+        with patch.object(portal, 'TURNSTILE_SITE_KEY', '0x4AAA-site'), patch('builtins.print'), \
+                patch.object(portal.urllib.request, 'urlopen', fake_urlopen):
+            self.assertEqual(call(event('POST', '/api/dash/signup', self.signup_body()))[0], 400)
+            self.assertEqual(call(event('POST', '/api/dash/signup', self.signup_body(captcha='bad')))[0], 403)
+            self.assertEqual(creates(), [])
+            self.assertEqual(call(event('POST', '/api/dash/signup', self.signup_body(captcha='good-token')))[0], 200)
+        self.assertEqual(len(creates()), 1)
+        url, form = sent[-1]
+        self.assertEqual(url, portal.TURNSTILE_VERIFY_URL)
+        self.assertEqual(form, {'secret': ['TS-SECRET'], 'response': ['good-token'], 'remoteip': ['203.0.113.9']})
+
+    def test_signup_captcha_unreachable(self):
+        def down(req, timeout=None):
+            raise urllib.error.URLError('timed out')
+        with patch.object(portal, 'TURNSTILE_SITE_KEY', '0x4AAA-site'), patch('builtins.print'), \
+                patch.object(portal.urllib.request, 'urlopen', down):
+            self.assertEqual(call(event('POST', '/api/dash/signup', self.signup_body(captcha='t')))[0], 503)
+        self.assertEqual([c for c in self.iotc.calls if c[0] == 'create_entity'], [])
 
     def test_existing_email_removes_the_new_entity(self):
         self.iotc.user_error = 'POST /User -> HTTP 400: {"message":"User already exists"}'
@@ -223,7 +270,7 @@ class PortalModeTest(unittest.TestCase):
 class BringYourOwnAccountTest(unittest.TestCase):
     def test_portal_routes_are_off_and_login_needs_a_solution_key(self):
         with patch.object(portal, 'SECRET_ID', ''):
-            self.assertEqual(call(event('GET', '/api/dash/config'))[1], {'portal': False, 'signupCode': False})
+            self.assertEqual(call(event('GET', '/api/dash/config'))[1], {'portal': False, 'signupCode': False, 'captcha': ''})
             self.assertEqual(call(event('POST', '/api/dash/signup', {}))[0], 404)
             self.assertEqual(call(event('POST', '/api/dash/login', {'email': 'a@b.c', 'password': 'x'}))[0], 400)
             self.assertEqual(call(event('GET', '/api/dash/me', token='t',

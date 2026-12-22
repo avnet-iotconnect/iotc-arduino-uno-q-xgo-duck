@@ -107,14 +107,15 @@ Portal mode locks the backend to one /IOTCONNECT account and lets people sign up
 
 | Route | What it does |
 |---|---|
-| `GET /api/dash/config` | Tells the page whether portal mode is on, and whether sign-up needs a code |
+| `GET /api/dash/config` | Tells the page whether portal mode is on, whether sign-up needs a code, and the CAPTCHA site key |
 | `POST /api/dash/signup` | Creates an entity under `PORTAL_PARENT` and a user with `USER_ROLE` in it, with the chosen password, then signs them in |
 | `GET /api/dash/me` | The signed-in person's email, entity, and whether they can add ducks here |
 | `POST /api/dash/device/add` | Creates a duck in the person's entity from its Unique ID and the certificate `iotconnect.sh cert` printed, and returns its `iotcDeviceConfig.json` |
 | `POST /api/dash/device/remove` | Deletes one of the person's ducks |
 | `GET /api/dash/device/config?uniqueId=` | The duck's `iotcDeviceConfig.json` again |
 
-The solution key and an admin login are in a Secrets Manager secret, `{solution_key, admin_user, admin_pass, env, pf}`.
+The solution key and an admin login are in a Secrets Manager secret,
+`{solution_key, admin_user, admin_pass, env, pf, turnstile_secret}`.
 They are never in the repo, the page, or the Lambda's environment variables.
 `deploy.sh` gives the Lambda's role read access to that one secret.
 
@@ -124,10 +125,26 @@ Guardrails:
   own entity is directly under it, and only in that entity.
 - Devices, telemetry and commands use the person's own token, so /IOTCONNECT itself limits them to their entity.
   Only the template's command list is read with the admin login.
+- With `TURNSTILE_SITE_KEY` set, sign-up needs a solved [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/)
+  CAPTCHA. The Lambda checks each token with Cloudflare, using `turnstile_secret`, before it creates anything.
 - Sign-up needs `SIGNUP_CODE` when it's set, and stops at `MAX_SIGNUPS` entities (default 500).
   Each person can have `MAX_DEVICES_PER_USER` ducks (default 3).
 - The duck's private key never leaves the duck. Only its certificate is sent.
 - Each sign-up is logged as a JSON `signup` line in the Lambda's CloudWatch Logs, without the password.
+
+### CAPTCHA Setup
+
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/) (a free account is enough), open **Turnstile**, choose
+   **Add widget**, add the page's hostname (`avnet-iotconnect.github.io`, plus any custom domain), and choose
+   **Managed** mode.
+2. Add the secret key to the portal secret as `turnstile_secret`, without printing the secret:
+   ```sh
+   read -rs TS && aws secretsmanager get-secret-value --secret-id xgoduck-portal/iotconnect \
+     --query SecretString --output text |
+     TS="$TS" python3 -c 'import json,os,sys; d=json.load(sys.stdin); d["turnstile_secret"]=os.environ["TS"]; print(json.dumps(d))' |
+     aws secretsmanager put-secret-value --secret-id xgoduck-portal/iotconnect --secret-string file:///dev/stdin >/dev/null
+   ```
+3. Put the site key, which is public, in `portal.env` as `TURNSTILE_SITE_KEY=...`, then run `./deploy.sh`.
 
 The password is sent as `password`/`confirmPassword` on `POST /User`. This is undocumented, but the i.MX95 portal
 verified that the user can log in at once and gets no invitation email.

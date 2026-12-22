@@ -18,9 +18,9 @@
 # Routes (HTTP API, payload v2):
 #   GET  /                           redirects to the page on GitHub Pages (PAGE_URL),
 #                                     which calls these routes cross-origin (CORS)
-#   GET  /api/dash/config            {portal, signupCode}: which sign-in form to show
+#   GET  /api/dash/config            {portal, signupCode, captcha}: which sign-in form to show; captcha is the Turnstile site key or ""
 #   POST /api/dash/login             {email,password[,solutionKey,env,pf]} -> {token}
-#   POST /api/dash/signup            portal: {firstName,lastName,email,company,password,tz[,code]}
+#   POST /api/dash/signup            portal: {firstName,lastName,email,company,password,tz[,code][,captcha]}
 #                                     -> {token, entity}
 #   GET  /api/dash/me                portal: who is signed in, and whether they can add ducks
 #   POST /api/dash/device/add        portal: {uniqueId,displayName,certificate} -> {guid, config}
@@ -206,7 +206,8 @@ def dash(event, path, headers, body_raw):
     src = ((event.get("requestContext") or {}).get("http") or {}).get("sourceIp", "?")
 
     if path.endswith("/dash/config"):
-        return resp(200, {"portal": portal.enabled(), "signupCode": bool(portal.SIGNUP_CODE)})
+        return resp(200, {"portal": portal.enabled(), "signupCode": bool(portal.SIGNUP_CODE),
+                          "captcha": portal.TURNSTILE_SITE_KEY if portal.enabled() else ""})
 
     if path.endswith("/signup"):
         if not portal.enabled():

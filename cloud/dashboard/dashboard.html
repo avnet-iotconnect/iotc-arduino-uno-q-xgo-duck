@@ -220,6 +220,7 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
   <p class="hint" style="margin-top:4px">8 or more characters, with an upper-case letter, a lower-case letter and a digit.</p>
   <label for="su-password2">Confirm password</label><input id="su-password2" type="password" autocomplete="new-password">
   <div id="su-code-row" class="hidden"><label for="su-code">Sign-up code</label><input id="su-code" autocomplete="off"></div>
+  <div id="su-captcha" class="hidden" style="margin-top:14px;min-height:65px"></div>
   <button id="signupbtn" style="width:100%;margin-top:14px">Create account</button>
   <div id="signupstatus" style="margin-top:10px;font-size:.85rem"></div>
   <p class="dim" style="font-size:.76rem;margin-bottom:0">Your name, email and company are used to create your
@@ -470,7 +471,7 @@ const API_BASE="https://g8k0vqrnqf.execute-api.us-east-1.amazonaws.com/";
 const LIVE_S=20;  // telemetry every 5 s (python/cloud_process.py)
 const S={token:null,solutionKey:null,env:null,devices:[],device:null,
         commands:{},cmdsByTpl:{},poll:null,booting:false,seen:null,pending:{},fastPoll:null,
-        portal:false,signupCode:false,me:null};
+        portal:false,signupCode:false,captcha:"",captchaWidget:null,me:null};
 // /IOTCONNECT sometimes delivers a command seconds late, or only when the next one is sent. Each command
 // carries an id; it's re-sent with the same id until the duck's telemetry shows it, and the duck runs
 // only the first copy that arrives (python/cloud_process.py). Telemetry follows a command by about 3 s.
@@ -577,9 +578,29 @@ function selectDevice(i){
 const VIEWS=["landing","loginview","signupview","homeview","dash"];
 function showView(id){
  VIEWS.forEach(v=>$(v).classList.toggle("hidden",v!==id));
+ if(id==="signupview")loadCaptcha();
  if(id!=="dash"&&S.poll){clearInterval(S.poll);S.poll=null;}
  window.scrollTo(0,0);
 }
+/* Cloudflare Turnstile on the sign-up form, when the backend has a site key. The backend
+   checks the token with Cloudflare before creating anything; a token works once. */
+function loadCaptcha(){
+ if(!S.captcha||S.captchaWidget!==null||$("turnstile-js"))return;
+ $("su-captcha").classList.remove("hidden");
+ window.onTurnstileLoad=()=>{
+  S.captchaWidget=turnstile.render("#su-captcha",{sitekey:S.captcha,
+   theme:document.documentElement.dataset.theme==="light"?"light":"dark"});
+ };
+ const js=document.createElement("script");
+ js.id="turnstile-js";js.async=true;js.defer=true;
+ js.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad";
+ js.onerror=()=>{$("signupstatus").innerHTML='<span class="err">The CAPTCHA couldn\'t load. Check your connection or ad blocker, then reload the page.</span>'};
+ document.head.appendChild(js);
+}
+function captchaToken(){
+ return S.captchaWidget!==null&&window.turnstile?turnstile.getResponse(S.captchaWidget)||"":"";
+}
+function resetCaptcha(){if(S.captchaWidget!==null&&window.turnstile)turnstile.reset(S.captchaWidget)}
 function routeSignedOut(){
  const h=location.hash.replace("#","");
  if(!S.portal)return showView("loginview");
@@ -595,7 +616,7 @@ function startSession(token){
  history.replaceState(null,"",location.pathname);
 }
 (async function init(){
- try{const c=await api("config");S.portal=!!c.portal;S.signupCode=!!c.signupCode;}
+ try{const c=await api("config");S.portal=!!c.portal;S.signupCode=!!c.signupCode;S.captcha=c.captcha||"";}
  catch(e){S.portal=false;}  // an older backend has no /config
  document.body.classList.toggle("portal-mode",S.portal);
  $("su-code-row").classList.toggle("hidden",!S.signupCode);
@@ -627,6 +648,7 @@ $("signupbtn").onclick=async()=>{
  if(!PASSWORD_RE.test(body.password))return fail("The password needs 8 or more characters, with an upper-case letter, a lower-case letter and a digit.");
  if(body.password!==$("su-password2").value)return fail("The passwords don't match.");
  if(S.signupCode&&!body.code)return fail("Enter the sign-up code.");
+ if(S.captcha){body.captcha=captchaToken();if(!body.captcha)return fail("Complete the CAPTCHA check above the button.");}
  $("signupbtn").disabled=true;st.innerHTML="Creating your account&hellip; this takes a few seconds.";
  try{
   const j=await api("signup",{method:"POST",body:JSON.stringify(body)});
@@ -634,7 +656,7 @@ $("signupbtn").onclick=async()=>{
   if(!j.token){st.innerHTML='<span class="ok">Account created. Please log in.</span>';location.hash="login";return}
   startSession(j.token);
   await enterPortal();
- }catch(e){fail(esc(e.message))}
+ }catch(e){fail(esc(e.message));resetCaptcha()}
  finally{$("signupbtn").disabled=false}
 };
 

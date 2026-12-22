@@ -24,6 +24,9 @@ import json
 import os
 import re
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 
 from iotc_client import Client, IoTConnectError
 
@@ -32,6 +35,11 @@ PORTAL_PARENT = os.environ.get("PORTAL_PARENT", "").upper()  # XGO-Duck-Portal e
 USER_ROLE = os.environ.get("USER_ROLE", "")                   # role given to sign-ups
 TEMPLATE_GUID = os.environ.get("TEMPLATE_GUID", "")           # xgoduck template; looked up by code if empty
 SIGNUP_CODE = os.environ.get("SIGNUP_CODE", "")               # if set, sign-up requires it
+# Cloudflare Turnstile CAPTCHA. The site key is public and shown to the browser; the
+# secret key is "turnstile_secret" in the PORTAL_SECRET_ID secret. With a site key set,
+# sign-up requires a solved CAPTCHA, checked with Cloudflare before anything is created.
+TURNSTILE_SITE_KEY = os.environ.get("TURNSTILE_SITE_KEY", "")
+TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 MAX_SIGNUPS = int(os.environ.get("MAX_SIGNUPS", "500"))       # cap on entities under PORTAL_PARENT
 MAX_DEVICES = int(os.environ.get("MAX_DEVICES_PER_USER", "3"))
 # Extra POST /Device fields. Ducks stream live video over WebRTC, which the
@@ -186,6 +194,30 @@ def resolve_timezone_guid(c, iana):
     return (hit or {}).get("guid")
 
 
+def verify_captcha(token, source_ip="?"):
+    """Raise PortalError unless Cloudflare confirms this Turnstile token. A token works once."""
+    if not TURNSTILE_SITE_KEY:
+        return
+    if not isinstance(token, str) or not token or len(token) > 2048:
+        raise PortalError(400, "Complete the CAPTCHA, then try again.")
+    secret = creds().get("turnstile_secret")
+    if not secret:
+        raise PortalError(503, "Sign-up isn't configured on this server.")
+    form = {"secret": secret, "response": token}
+    if source_ip and source_ip != "?":
+        form["remoteip"] = source_ip
+    req = urllib.request.Request(TURNSTILE_VERIFY_URL, data=urllib.parse.urlencode(form).encode(), method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            out = json.loads(r.read() or b"{}")
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        print("captcha: verification request failed: %s" % e)
+        raise PortalError(503, "Couldn't check the CAPTCHA. Please try again.")
+    if not out.get("success"):
+        print("captcha: rejected from %s: %s" % (source_ip, out.get("error-codes")))
+        raise PortalError(403, "The CAPTCHA check failed. Please try again.")
+
+
 def signup(b, source_ip="?"):
     first, last = (b.get("firstName") or "").strip()[:40], (b.get("lastName") or "").strip()[:40]
     email, company = (b.get("email") or "").strip()[:120], (b.get("company") or "").strip()[:80]
@@ -200,6 +232,7 @@ def signup(b, source_ip="?"):
         raise PortalError(403, "That sign-up code isn't valid.")
     if not (PORTAL_PARENT and USER_ROLE):
         raise PortalError(503, "Sign-up isn't configured on this server.")
+    verify_captcha(b.get("captcha"), source_ip)
 
     a = admin()
     entities = data_of(a.entities())
