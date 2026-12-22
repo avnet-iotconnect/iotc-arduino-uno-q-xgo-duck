@@ -31,7 +31,8 @@ it lets go.
 
 1. An XGO-Duck that finished steps 1–5 of the [main README](../README.md).
    Its local control page at `http://<board-ip>:9527/` shows a **Cloud control** panel.
-2. The `xgoduck-iotconnect-1.2.0` folder the installer was extracted to, still on the board
+2. The `xgoduck-iotconnect-1.2.1` folder the installer was extracted to, still on the board. The installer links it
+   as `~/xgoduck-iotconnect`, which the commands below use
 3. Internet access for the board
 4. A PC on the same network as the board, with `ssh` (built into Linux, macOS and Windows 10/11)
 
@@ -53,7 +54,7 @@ Duck authenticates with its own certificate. The key is created on the board and
 3. Connect to the board with `ssh arduino@<board-ip>`, and run, with your Unique ID:
 
    ```sh
-   bash ~/xgoduck-iotconnect-1.2.0/iotconnect.sh cert MYUNIQUEID
+   bash ~/xgoduck-iotconnect/iotconnect.sh cert MYUNIQUEID
    ```
 
    The script prints the certificate from `-----BEGIN CERTIFICATE-----` to `-----END CERTIFICATE-----`.
@@ -61,20 +62,25 @@ Duck authenticates with its own certificate. The key is created on the board and
 4. Paste the Unique ID and the whole certificate, including the `BEGIN` and `END` lines, into the form. Optionally give
    the duck a name. Click **Add duck**.
 
-The Interface creates the device from the `xgoduck` template, with live video turned on, and your browser downloads
-its `iotcDeviceConfig.json`. Each account can have up to 3 ducks. To download the file again later, click
-**Download config** next to the duck under **My ducks**.
+The Interface creates the device from the `xgoduck` template, with live video turned on, and shows the command that
+installs its configuration. Each account can have up to 3 ducks. To see the command again later, click
+**Install command** next to the duck under **My ducks**.
 
 ## 4. Install the Device Configuration
 
-On the board, run:
+In the Interface, click **Copy command**, paste it into the SSH window on the board and press **Enter**.
+The command looks like this, with your duck's `iotcDeviceConfig.json` built into it:
 
 ```sh
-bash ~/xgoduck-iotconnect-1.2.0/iotconnect.sh config
+bash ~/xgoduck-iotconnect/iotconnect.sh config <(echo 'eyJ2ZXIiOiIyLjEi...' | base64 -d)
 ```
 
-Open `iotcDeviceConfig.json` on the PC in a text editor, copy all of it, paste it into the SSH window, then press
-**Enter** and **Ctrl+D**.
+The configuration holds only IDs, no keys. The script checks that it's for the same Unique ID as the board's
+certificate before installing it.
+
+To install from the file instead, click **Download iotcDeviceConfig.json** under the command, and run
+`bash ~/xgoduck-iotconnect/iotconnect.sh config` on the board. Open the file in a text editor, copy all of it,
+paste it into the SSH window, then press **Enter** and **Ctrl+D**. Ctrl+D tells the script the paste is finished.
 
 The running App picks up the file within 10 seconds, with no restart.
 The script waits for the connection and prints:
@@ -203,7 +209,7 @@ Sent every 5 seconds, and about 1.5 seconds after each command.
 | `cloud_motion` | INTEGER | State of the local cloud switch |
 | `voice` | STRING | Voice assistant state |
 | `cpu_temp_c` | DECIMAL | UNO Q CPU temperature |
-| `version` | STRING | App version: the kit release and the runtime version, e.g. `1.2.0 (runtime 0.3.6, tagged commands)`. "tagged commands" tells the dashboard it can tag commands for re-sending |
+| `version` | STRING | App version: the kit release and the runtime version, e.g. `1.2.1 (runtime 0.3.6, tagged commands)`. "tagged commands" tells the dashboard it can tag commands for re-sending |
 | `up` | INTEGER | Seconds since the cloud link started |
 | `camera_ok` / `camera_on` | INTEGER | `1` when a USB camera is found, and while it's capturing |
 | `camera_fps` | DECIMAL | Measured camera capture rate |
@@ -250,20 +256,22 @@ the device in the /IOTCONNECT console, then drive it from the console or your ow
    **Download raw file** button), click **Import** and select it. The template has **File Support** turned on for
    snapshots, and **WebRTC** as its video stream resource for live video.
 3. **Print the certificate** on the board, as in [step 3](#3-add-your-duck):
-   `bash ~/xgoduck-iotconnect-1.2.0/iotconnect.sh cert MYUNIQUEID`
+   `bash ~/xgoduck-iotconnect/iotconnect.sh cert MYUNIQUEID`
 4. **Create the device.** In the **Device** module, click **Create Device**. Set **Unique ID** to the exact
    `MYUNIQUEID`, **Device Name** to any display name, and select your **Entity** and the `xgoduck` template.
    If the form asks for a **Stream Resource**, choose **WebRTC**, and choose **USB-based** for the camera type. These
    can't be changed after the device is created. Under **Device Certificate**, choose **Use my certificate** and paste
    the certificate. Click **Save & View**.
 5. **Download the configuration.** Click the paper-and-cog icon above **Connection Info**, save the file as
-   `iotcDeviceConfig.json`, and install it as in [step 4](#4-install-the-device-configuration).
+   `iotcDeviceConfig.json`. On the board, run `bash ~/xgoduck-iotconnect/iotconnect.sh config`, paste the
+   file's contents, then press **Enter** and **Ctrl+D**. Or copy the file to the board and pass its path:
+   `iotconnect.sh config iotcDeviceConfig.json`.
 6. **Drive Duck** from the device's **Commands** tab in the console ([Commands](#8-commands)), or host your own copy
    of the dashboard, which signs in with your solution key: see [cloud/dashboard/README.md](../cloud/dashboard/README.md).
 
 ## Upgrading a Duck Set Up With 1.0.0
 
-Install 1.2.0 as in [step 2 of the README](../README.md#2-install-xgo-duck-software). The certificate and configuration carry
+Install 1.2.1 as in [step 2 of the README](../README.md#2-install-xgo-duck-software). The certificate and configuration carry
 over, and the motion commands keep working with the old device.
 
 The camera and speaker commands need the new template, and snapshots and live video need a device created from it,
@@ -272,6 +280,6 @@ because File Support and the stream resource are fixed when a device is created:
 1. In the console, delete the duck's device, then the old `xgoduck` template.
 2. Import the new template ([Using Your Own /IOTCONNECT Account](#using-your-own-iotconnect-account), step 2).
 3. Print the certificate again with the **same** Unique ID. It's unchanged:
-   `bash ~/xgoduck-iotconnect-1.2.0/iotconnect.sh cert MYUNIQUEID`
+   `bash ~/xgoduck-iotconnect/iotconnect.sh cert MYUNIQUEID`
 4. Create the device again (same section, step 4), choosing **WebRTC** as the stream resource.
-5. Download its configuration and install it ([step 4](#4-install-the-device-configuration)).
+5. Download its configuration and install it (same section, step 5).

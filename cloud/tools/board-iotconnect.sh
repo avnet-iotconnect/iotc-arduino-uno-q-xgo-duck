@@ -88,7 +88,11 @@ install_config() {
     rm -f "$file"
     echo "Installed the configuration for $uid. Waiting for the App to connect..."
     for _ in $(seq 30); do
-        if curl -fsS --max-time 2 "$STATUS_URL" 2>/dev/null | grep -q '"state": *"connected"'; then
+        # Connected as THIS device: a duck onboarded again stays connected under its old Unique ID until the App
+        # picks up the new files, and that old connection mustn't count.
+        if curl -fsS --max-time 2 "$STATUS_URL" 2>/dev/null | python3 -c \
+            'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("connected") and d.get("duid") == sys.argv[1] else 1)' \
+            "$uid" 2>/dev/null; then
             echo "/IOTCONNECT connected."
             return
         fi

@@ -132,6 +132,7 @@ a{color:var(--accent)}
 .devrow button{padding:7px 12px;font-size:.84rem}
 pre.cmd{background:var(--page);border:1px solid var(--border);border-radius:8px;padding:9px 11px;
  font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:6px 0}
+#install-cmd{max-height:7.5em}
 ol.howto{padding-left:20px;margin:6px 0 0}ol.howto li{margin:0 0 10px;color:var(--text-secondary);font-size:.9rem}
 footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:center}
 </style></head><body><div class="wrap">
@@ -178,7 +179,7 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
    <div class="card"><h3>Install the App</h3><p>Install the XGO-Duck App on the UNO Q and calibrate the servos and IMU
     with its built-in pages.</p></div>
    <div class="card"><h3>Create your account</h3><p>Sign up here. You get your own private space in /IOTCONNECT.</p></div>
-   <div class="card"><h3>Add your duck</h3><p>Paste the certificate the duck prints, copy back the file this site gives you,
+   <div class="card"><h3>Add your duck</h3><p>Paste the certificate the duck prints, run the one command this site gives you,
     and drive it from anywhere.</p></div>
   </div>
  </div>
@@ -279,8 +280,8 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
    <li>Pick a Unique ID for the duck: letters, numbers and hyphens. It must be unique across every user, so include
     your name, for example <code>duck-ann-1</code>.</li>
    <li>Connect to the duck with <code>ssh arduino@&lt;duck-ip&gt;</code> and run, with your Unique ID:
-    <pre class="cmd">bash ~/xgoduck-iotconnect-1.2.0/iotconnect.sh cert <span id="cert-uid">MYUNIQUEID</span></pre>
-    <span class="hint" style="display:block">Use the folder you extracted the installer to, if it's a different version.</span></li>
+    <pre class="cmd">bash ~/xgoduck-iotconnect/iotconnect.sh cert <span id="cert-uid">MYUNIQUEID</span></pre>
+   </li>
    <li>Paste the Unique ID and the certificate it printed below.</li>
   </ol>
   <label for="add-uid">Unique ID</label><input id="add-uid" autocomplete="off" placeholder="duck-ann-1">
@@ -296,13 +297,19 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
 
  <div class="card hidden" id="installcard">
   <h2>Connect your duck</h2>
-  <p class="sub">Your browser downloaded <code>iotcDeviceConfig.json</code>. Install it on the duck:</p>
+  <p class="sub">One command installs <b id="install-uid"></b>'s /IOTCONNECT configuration on the duck. It holds only
+   IDs, no keys.</p>
   <ol class="howto">
-   <li>On the duck, run: <pre class="cmd">bash ~/xgoduck-iotconnect-1.2.0/iotconnect.sh config</pre></li>
-   <li>Open <code>iotcDeviceConfig.json</code> in a text editor, copy all of it, paste it into the SSH window, then press
-    <b>Enter</b> and <b>Ctrl+D</b>.</li>
-   <li>The script waits for the duck to connect and prints <code>/IOTCONNECT connected.</code></li>
+   <li>Copy the command:
+    <pre class="cmd" id="install-cmd"></pre>
+    <button id="copycmd">Copy command</button></li>
+   <li>Paste it into the SSH window on the duck and press <b>Enter</b>.</li>
+   <li>The script checks that the configuration matches the duck's certificate, waits for the duck to connect and
+    prints <code>/IOTCONNECT connected.</code></li>
   </ol>
+  <p class="hint">Prefer a file? <button class="linkbtn" id="installfile">Download iotcDeviceConfig.json</button>, run
+   <code>bash ~/xgoduck-iotconnect/iotconnect.sh config</code> on the duck, paste the file's contents, then press
+   <b>Enter</b> and <b>Ctrl+D</b>.</p>
   <div class="row" style="margin-top:6px"><button id="installdone">Open the dashboard</button></div>
  </div>
 </div>
@@ -697,10 +704,10 @@ function showHome(){
  $("devicelist").classList.toggle("hidden",n===0);
  $("devrows").innerHTML=S.devices.map((d,i)=>'<div class="devrow"><b>'+esc(d.uniqueId)+'</b>'
   +'<button data-open="'+i+'">Open dashboard</button>'
-  +(manage?'<button class="ghost" data-config="'+i+'">Download config</button>'
+  +(manage?'<button class="ghost" data-config="'+i+'">Install command</button>'
    +'<button class="red ghost" data-remove="'+i+'">Remove</button>':'')+'</div>').join("");
  document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{S.wantDevice=S.devices[+b.dataset.open].uniqueId;boot()});
- document.querySelectorAll("[data-config]").forEach(b=>b.onclick=()=>downloadConfig(S.devices[+b.dataset.config].uniqueId,b));
+ document.querySelectorAll("[data-config]").forEach(b=>b.onclick=()=>openInstall(S.devices[+b.dataset.config].uniqueId,b));
  document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>removeDuck(S.devices[+b.dataset.remove].uniqueId,b));
  document.querySelectorAll(".addduck").forEach(b=>b.classList.toggle("hidden",!manage));
  if(!manage&&n===0)$("nodevices").querySelector("p").textContent=
@@ -716,12 +723,40 @@ function saveFile(name,obj){
  const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-async function downloadConfig(uid,btn){
+// The duck installs its iotcDeviceConfig.json from one pasted command: the JSON goes in base64, so the line has no
+// quotes or newlines to break, and iotconnect.sh reads it as a file through bash process substitution. Works with
+// the kit's iotconnect.sh, which checks the file's uid against the duck's certificate before installing it.
+// ~/xgoduck-iotconnect is the link install.sh (1.2.1 and later) makes to the kit folder, whatever its version.
+const KIT_DIR="~/xgoduck-iotconnect";
+function installCommand(cfg){
+ const bytes=new TextEncoder().encode(JSON.stringify(cfg));
+ const b64=btoa(Array.from(bytes,b=>String.fromCharCode(b)).join(""));
+ return "bash "+KIT_DIR+"/iotconnect.sh config <(echo '"+b64+"' | base64 -d)";
+}
+function showInstall(uid,cfg){
+ S.installCfg=cfg;
+ $("install-uid").textContent=uid;
+ $("install-cmd").textContent=installCommand(cfg);
+ $("copycmd").textContent="Copy command";
+ $("addcard").classList.add("hidden");$("btcard").classList.add("hidden");
+ $("installcard").classList.remove("hidden");$("installcard").scrollIntoView({behavior:"smooth"});
+}
+async function openInstall(uid,btn){
  btn.disabled=true;
- try{saveFile("iotcDeviceConfig.json",await api("device/config?uniqueId="+encodeURIComponent(uid)));}
+ try{showInstall(uid,await api("device/config?uniqueId="+encodeURIComponent(uid)));}
  catch(e){alert(e.message)}
  finally{btn.disabled=false}
 }
+$("copycmd").onclick=async()=>{
+ const b=$("copycmd");
+ try{await navigator.clipboard.writeText($("install-cmd").textContent);b.textContent="Copied \u2713";}
+ catch(e){
+  // No clipboard access (an old browser, or not HTTPS): select the command for Ctrl+C.
+  const r=document.createRange();r.selectNodeContents($("install-cmd"));
+  const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent="Press Ctrl+C to copy";
+ }
+};
+$("installfile").onclick=()=>saveFile("iotcDeviceConfig.json",S.installCfg);
 async function removeDuck(uid,btn){
  if(!confirm("Remove "+uid+" from your account? It disconnects from /IOTCONNECT, and adding it back needs a new "
   +"certificate setup."))return;
@@ -745,11 +780,10 @@ $("addbtn").onclick=async()=>{
  $("addbtn").disabled=true;st.innerHTML="Adding your duck&hellip;";
  try{
   const j=await api("device/add",{method:"POST",body:JSON.stringify({uniqueId,displayName,certificate})});
-  saveFile("iotcDeviceConfig.json",j.config);
   $("add-uid").value=$("add-name").value=$("add-cert").value="";$("cert-uid").textContent="MYUNIQUEID";
   $("addcard").classList.add("hidden");
   await reloadDevices();S.wantDevice=uniqueId;showHome();
-  $("installcard").classList.remove("hidden");$("installcard").scrollIntoView({behavior:"smooth"});
+  showInstall(uniqueId,j.config);
  }catch(e){fail(esc(e.message))}
  finally{$("addbtn").disabled=false}
 };

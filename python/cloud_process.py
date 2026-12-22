@@ -40,6 +40,7 @@ TELEMETRY_AFTER_COMMAND_S = 1.5
 HEARTBEAT_PERIOD_S = .25
 RETRY_PERIOD_S = 30.
 UNPROVISIONED_CHECK_S = 10.
+CREDENTIALS_CHECK_S = 5.
 FAILED_RESULTS = ('blocked', 'paused')
 TAGGED_COMMAND_MAX_AGE_S = 5.
 # A tagged command apparently older than this means the duck's clock is wrong, not that the command
@@ -59,7 +60,7 @@ TAGGED_COMMANDS = 'tagged commands'
 
 
 def app_version():
-    """'<kit release> (runtime <upstream version>, tagged commands)', e.g. '1.2.0 (runtime 0.3.6, tagged commands)'."""
+    """'<kit release> (runtime <upstream version>, tagged commands)', e.g. '1.2.1 (runtime 0.3.6, tagged commands)'."""
     try:
         runtime = (ROOT / 'version.txt').read_text().strip()
     except OSError:
@@ -93,6 +94,8 @@ class CloudLink:
         self.duid = None
         self.config = None
         self.refresh_wanted = False  # reconnect now, to pick up features added after the last connection
+        self.credentials = None  # cloud_settings.credentials_signature() at the last connection attempt
+        self.next_credentials_check = 0.
         self.stream_wanted = False  # the portal asked for video while this connection had no stream details
         self.identity_check = None
         self.identity_check_until = None
@@ -147,6 +150,7 @@ class CloudLink:
     def connect(self):
         from avnet.iotconnect.sdk.lite import Callbacks, Client, ClientSettings, DeviceConfig
         from avnet.iotconnect.sdk.sdklib.mqtt import C2dMessage
+        self.credentials = cloud_settings.credentials_signature()
         if not cloud_settings.is_provisioned():
             self.state = 'unprovisioned'
             self.next_attempt = self.clock() + UNPROVISIONED_CHECK_S
@@ -231,8 +235,21 @@ class CloudLink:
             print(f"[cloud] /IOTCONNECT added {' and '.join(added)} to this device; reconnecting", flush=True)
             self.refresh_wanted = True
 
+    def check_credentials(self, now):
+        """Reconnects when iotconnect.sh installs a new certificate or configuration, e.g. when the duck is
+        onboarded again under another Unique ID. The SDK reads them only when it connects."""
+        if self.credentials is None or now < self.next_credentials_check:
+            return
+        self.next_credentials_check = now + CREDENTIALS_CHECK_S
+        current = cloud_settings.credentials_signature()
+        if current is not None and current != self.credentials:
+            print('[cloud] new /IOTCONNECT certificate or configuration; reconnecting', flush=True)
+            self.credentials = current
+            self.refresh_wanted = True
+
     def maintain_connection(self):
         now = self.clock()
+        self.check_credentials(now)
         if self.refresh_wanted:
             # A reconnect ends the session, which cancels any cloud motion. It happens at most once per feature.
             self.refresh_wanted = False

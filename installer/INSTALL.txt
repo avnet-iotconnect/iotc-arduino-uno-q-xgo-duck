@@ -5,12 +5,11 @@ XGO-Duck with /IOTCONNECT, for the Arduino UNO Q
    It installs everything, starts XGO-Duck and turns on autostart. It doesn't download anything or reflash the OS.
    If an XGO-Duck App is already installed, its calibration, settings and /IOTCONNECT certificate are kept,
    and the old App stays in place.
-3. Connect to /IOTCONNECT:
-   a. In the /IOTCONNECT console, import xgoduck-template.json as a device template.
-   b. On the board: bash iotconnect.sh cert MYUNIQUEID
-   c. In the console, create a device with that Unique ID, the xgoduck template and the printed certificate.
-      Download its iotcDeviceConfig.json.
-   d. On the board: bash iotconnect.sh config
-      Paste the contents of iotcDeviceConfig.json.
+3. Connect to /IOTCONNECT: open the XGO-Duck /IOTCONNECT Interface,
+   https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/
+   Sign up, click Add a duck, and follow the steps. They run this folder's iotconnect.sh, which the installer
+   links as ~/xgoduck-iotconnect, so keep this folder.
+   To use your own /IOTCONNECT account instead, import xgoduck-template.json as a device template and see
+   docs/iotconnect.md in the repository.
 
 If the install is interrupted, run install.sh again.

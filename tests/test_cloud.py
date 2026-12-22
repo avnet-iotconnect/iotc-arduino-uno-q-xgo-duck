@@ -297,6 +297,40 @@ class CloudLinkTest(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn('Usage: forward', text)
 
+    def test_new_credentials_trigger_a_reconnect(self):
+        now = [100.]
+        self.link.clock = lambda: now[0]
+        self.link.credentials = ((1, 10), (1, 20), (1, 30))
+        signature = [self.link.credentials]
+        with patch.object(cloud_process.cloud_settings, 'credentials_signature', lambda: signature[0]), \
+                patch('builtins.print'):
+            self.link.check_credentials(now[0])
+            self.assertFalse(self.link.refresh_wanted)
+            signature[0] = ((2, 11), (1, 20), (1, 30))  # iotconnect.sh installed a new configuration
+            self.link.check_credentials(now[0] + 1)  # checked at most every CREDENTIALS_CHECK_S
+            self.assertFalse(self.link.refresh_wanted)
+            self.link.check_credentials(now[0] + cloud_process.CREDENTIALS_CHECK_S)
+            self.assertTrue(self.link.refresh_wanted)
+            self.assertEqual(self.link.credentials, signature[0])
+
+    def test_a_missing_file_is_not_a_change(self):
+        self.link.credentials = ((1, 10), (1, 20), (1, 30))
+        with patch.object(cloud_process.cloud_settings, 'credentials_signature', lambda: None):
+            self.link.check_credentials(100.)
+        self.assertFalse(self.link.refresh_wanted)
+
+    def test_credentials_signature_follows_the_files(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            self.assertIsNone(cloud_process.cloud_settings.credentials_signature(d))
+            for name in ('iotcDeviceConfig.json', 'device-cert.pem', 'device-pkey.pem'):
+                (d / name).write_text('a')
+            first = cloud_process.cloud_settings.credentials_signature(d)
+            (d / 'iotcDeviceConfig.json').write_text('{"uid": "ARNOLD"}')
+            self.assertNotEqual(cloud_process.cloud_settings.credentials_signature(d), first)
+
     def test_every_reconnect_resubscribes_and_starts_a_new_session(self):
         original = Mock()
         self.link.client._identity_data.topics.c2d = 'devices/duck/c2d'

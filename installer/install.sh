@@ -234,9 +234,22 @@ for _ in $(seq 60); do
 done
 [ "$up" = 1 ] || die "XGO-Duck is installed but not answering on port 9527. See: arduino-app-cli app logs $app_root"
 
+# A fixed path to this kit's iotconnect.sh, so the commands in the docs and the /IOTCONNECT Interface work
+# whatever the version: ~/xgoduck-iotconnect -> the folder this ZIP was extracted to.
+link=/home/arduino/xgoduck-iotconnect
+kit="$bundle"
+if [ -L "$link" ] || [ ! -e "$link" ]; then
+    ln -sfn -- "$bundle" "$link"
+    kit='~/xgoduck-iotconnect'
+else
+    echo "WARNING: $link exists and isn't a link, so it wasn't pointed at this kit." >&2
+fi
+
 ip=$(ip -4 -o addr show wlan0 2>/dev/null | awk '{sub("/.*", "", $4); print $4; exit}' || true)
 echo
 echo 'XGO-Duck with /IOTCONNECT is installed and running. It starts by itself at power-on.'
 echo "  Control page:    http://${ip:-<board-ip>}:9527/"
 echo "  Cockpit:         http://${ip:-<board-ip>}/"
-echo "  Next step:       bash $bundle/iotconnect.sh cert MYUNIQUEID"
+echo "  /IOTCONNECT:     https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/"
+echo "  Kit commands:    bash $kit/iotconnect.sh cert|config|status"
+echo "Keep this folder ($bundle): the /IOTCONNECT setup uses its iotconnect.sh."

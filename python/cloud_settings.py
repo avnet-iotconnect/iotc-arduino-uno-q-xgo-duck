@@ -16,6 +16,15 @@ SETTINGS_PATH = CLOUD_DIR / 'settings.json'
 DEFAULTS = dict(motion_enabled=True)
 
 
+def credentials_signature(directory=CLOUD_DIR):
+    """Changes whenever iotconnect.sh writes a new certificate, key or configuration. None if one is missing."""
+    try:
+        return tuple((s.st_mtime_ns, s.st_size) for s in (
+            (directory / name).stat() for name in (DEVICE_CONFIG_PATH.name, DEVICE_CERT_PATH.name, DEVICE_KEY_PATH.name)))
+    except OSError:
+        return None
+
+
 def is_provisioned(directory=CLOUD_DIR):
     return all((directory / name).is_file() for name in (DEVICE_CONFIG_PATH.name, DEVICE_CERT_PATH.name,
                                                           DEVICE_KEY_PATH.name))

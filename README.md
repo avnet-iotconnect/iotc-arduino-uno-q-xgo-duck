@@ -108,18 +108,19 @@ ssh arduino@<board-ip>
 Then download and run the installer on the board. It needs about 3.3 GB of free space.
 
 ```sh
-curl -fLO https://avnetpublicaccess.s3.us-east-1.amazonaws.com/xgoduck-iotconnect-1.2.0.zip
-python3 -m zipfile -e xgoduck-iotconnect-1.2.0.zip .
-bash xgoduck-iotconnect-1.2.0/install.sh
+curl -fLO https://avnetpublicaccess.s3.us-east-1.amazonaws.com/xgoduck-iotconnect-1.2.1.zip
+python3 -m zipfile -e xgoduck-iotconnect-1.2.1.zip .
+bash xgoduck-iotconnect-1.2.1/install.sh
 ```
 
-Enter the board's password when asked. The ZIP (608 MB) contains everything the board needs: the App with /IOTCONNECT,
+Enter the board's password when asked. The ZIP (602 MB) contains everything the board needs: the App with /IOTCONNECT,
 the STM32 firmware, the offline speech voice and all dependencies. The installer also sets Duck to start by itself at power-on.
 When it finishes, it prints the address of Duck's local control page, `http://<board-ip>:9527/`.
 If something fails, see [Troubleshooting](docs/deployment.md#troubleshooting).
 
-Once the install succeeds, you can delete the ZIP. **Keep the extracted `xgoduck-iotconnect-1.2.0` folder:** step 6
-uses its `iotconnect.sh` to connect Duck to /IOTCONNECT.
+Once the install succeeds, you can delete the ZIP. **Keep the extracted `xgoduck-iotconnect-1.2.1` folder:** step 6
+uses its `iotconnect.sh` to connect Duck to /IOTCONNECT. The installer links it as `~/xgoduck-iotconnect`, so the
+commands work whatever the version.
 
 **Already have an XGO-Duck App installed?** Run the same commands, and hold Duck up when the installer asks.
 Calibration, settings and the /IOTCONNECT certificate are kept. See [Updating and rollback](docs/deployment.md).
@@ -174,19 +175,13 @@ The Interface walks you through these steps and shows the exact commands. Keep a
    It must be unique across every user, so include your name, for example `duck-ann-1`. On the board, run:
 
    ```sh
-   bash ~/xgoduck-iotconnect-1.2.0/iotconnect.sh cert <your-unique-id>
+   bash ~/xgoduck-iotconnect/iotconnect.sh cert <your-unique-id>
    ```
 
    Duck creates its own key and certificate. The key never leaves the board. Paste the Unique ID and the printed
    certificate, from `-----BEGIN CERTIFICATE-----` to `-----END CERTIFICATE-----`, into the form and click **Add duck**.
-3. **Install the configuration.** Your browser downloads `iotcDeviceConfig.json`. On the board, run:
-
-   ```sh
-   bash ~/xgoduck-iotconnect-1.2.0/iotconnect.sh config
-   ```
-
-   Open `iotcDeviceConfig.json` in a text editor, copy all of it, paste it into the SSH window, then press **Enter**
-   and **Ctrl+D**. Wait for `/IOTCONNECT connected.`
+3. **Install the configuration.** The Interface shows one command with your duck's configuration built in. Click
+   **Copy command**, paste it into the SSH window and press **Enter**. Wait for `/IOTCONNECT connected.`
 4. **Drive Duck.** Click **Open the dashboard**. Stand, sit, walk, turn, kick, pick, place and tumble, with live
    battery and tilt readings. With the A/V kit, Duck also takes camera snapshots, speaks what you type, plays duck
    calls and streams live video.
