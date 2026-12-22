@@ -2,18 +2,20 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>XGO-Duck · Avnet /IOTCONNECT</title>
 <style>
-/* Same palette and theming as the rover and lvmcb dashboards. Dark is the default,
-   light is a manual opt-in via the toggle, remembered in localStorage. */
+/* Same palette and theming as the rover and lvmcb dashboards, with Avnet green as the
+   accent: --accent is for links, highlights, focus and charts; --series-1 (blue) is
+   for buttons only. Dark is the default, light is a manual opt-in via the toggle,
+   remembered in localStorage. */
 :root{
  --surface-1:#1a1a19;--page:#0d0d0d;--text-primary:#fff;--text-secondary:#c3c2b7;--text-muted:#898781;
  --grid:#2c2c2a;--axis:#383835;--border:rgba(255,255,255,.10);
- --series-1:#3987e5;--good:#0ca30c;--warning:#fab219;--critical:#e66767;
+ --series-1:#3987e5;--accent:#35b56f;--on-accent:#0d0d0d;--good:#0ca30c;--warning:#fab219;--critical:#e66767;
  color-scheme:dark;
 }
 :root[data-theme="light"]{
  --surface-1:#fcfcfb;--page:#f9f9f7;--text-primary:#0b0b0b;--text-secondary:#52514e;--text-muted:#898781;
  --grid:#e1e0d9;--axis:#c3c2b7;--border:rgba(11,11,11,.10);
- --series-1:#2a78d6;--good:#0ca30c;--warning:#c98a00;--critical:#d03b3b;
+ --series-1:#2a78d6;--accent:#16864a;--on-accent:#fff;--good:#0ca30c;--warning:#c98a00;--critical:#d03b3b;
  color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -21,7 +23,7 @@ body{margin:0;background:var(--page);color:var(--text-primary);
      font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
 .wrap{max-width:1200px;margin:0 auto;padding:18px 16px 50px}
 .brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.3px;white-space:nowrap}
-.brand .slash{color:var(--series-1);font-weight:700}
+.brand .slash{color:var(--accent);font-weight:700}
 .brand .prod{font-weight:600;color:var(--text-secondary);font-size:.92rem}
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0 16px;
        border-bottom:1px solid var(--border);margin-bottom:16px}
@@ -43,8 +45,8 @@ textarea{background:var(--page);color:var(--text-primary);border:1px solid var(-
       padding:9px 11px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min-height:120px;resize:vertical}
 input{background:var(--page);color:var(--text-primary);border:1px solid var(--border);
       border-radius:8px;padding:9px 11px;font:inherit;width:100%}
-input[type=range]{padding:0;border:0;background:none;accent-color:var(--series-1)}
-input:focus{outline:2px solid var(--series-1);outline-offset:1px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
 label{display:block;font-size:.78rem;color:var(--text-secondary);margin:9px 0 4px;font-weight:600}
 .card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
 .card h2{margin:0 0 4px;font-size:.85rem;letter-spacing:.4px;text-transform:uppercase;color:var(--text-secondary)}
@@ -86,11 +88,16 @@ label{display:block;font-size:.78rem;color:var(--text-secondary);margin:9px 0 4p
       display:flex;align-items:center;justify-content:center;overflow:hidden}
 .shot img{display:block;width:100%;height:auto}
 .shot p{margin:10px 12px;font-size:.82rem;color:var(--text-muted);text-align:center}
+.live{margin-top:12px;border:1px solid var(--border);border-radius:10px;background:#000;overflow:hidden;position:relative}
+.live video{display:block;width:100%;aspect-ratio:4/3;background:#000}
+.live p{position:absolute;left:0;right:0;bottom:0;margin:0;padding:8px 12px;font-size:.82rem;color:#fff;
+ background:rgba(0,0,0,.55);text-align:center}
+.live p:empty{display:none}
 .hidden{display:none}
 /* ---- portal mode (sign-up app) vs bring-your-own-account ---- */
 body.portal-mode .byo,body:not(.portal-mode) .portal{display:none!important}
-a{color:var(--series-1)}
-.linkbtn{background:none;border:0;padding:0;color:var(--series-1);font-weight:600;cursor:pointer;font-size:inherit}
+a{color:var(--accent)}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);font-weight:600;cursor:pointer;font-size:inherit}
 /* ---- landing ---- */
 .nav{display:flex;align-items:center;gap:10px;padding:6px 0 14px}
 .hero{display:grid;gap:26px;align-items:center;padding:26px 0 34px}
@@ -105,7 +112,7 @@ a{color:var(--series-1)}
 .steps{counter-reset:step;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .steps .card{margin:0;position:relative;padding-top:42px}
 .steps .card::before{counter-increment:step;content:counter(step);position:absolute;top:12px;left:16px;
- width:24px;height:24px;border-radius:50%;background:var(--series-1);color:#fff;font-weight:700;font-size:.85rem;
+ width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:.85rem;
  display:flex;align-items:center;justify-content:center}
 .steps h3{margin:0 0 6px;font-size:1rem}.steps p{margin:0;color:var(--text-secondary);font-size:.9rem}
 .gallery{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
@@ -156,8 +163,8 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
     and tumbling run on the board itself. No cloud needed to stay upright.</p></div>
    <div class="card"><h3>Cloud control</h3><p>Walk, turn, sit, stand and do tricks from this dashboard over /IOTCONNECT,
     with live status, battery and tilt.</p></div>
-   <div class="card"><h3>Camera and voice</h3><p>Take snapshots, stream live WebRTC video to the /IOTCONNECT console,
-    and have the duck speak typed text with an on-board voice.</p></div>
+   <div class="card"><h3>Camera and voice</h3><p>Watch the duck's camera live, take snapshots, and have it speak typed text
+    with an on-board voice.</p></div>
    <div class="card"><h3>One board, two processors</h3><p>The UNO Q's Linux side runs the motion AI and cloud link;
     its microcontroller drives 15 servos and the IMU in real time.</p></div>
   </div>
@@ -269,7 +276,8 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
   <ol class="howto">
    <li>Install the XGO-Duck App on the duck, following the
     <a href="https://github.com/avnet-iotconnect/iotc-arduino-uno-q-xgo-duck#readme" target="_blank" rel="noopener">build guide</a>.</li>
-   <li>Pick a Unique ID for the duck: letters, numbers and hyphens, for example <code>duck-ann-1</code>.</li>
+   <li>Pick a Unique ID for the duck: letters, numbers and hyphens. It must be unique across every user, so include
+    your name, for example <code>duck-ann-1</code>.</li>
    <li>Connect to the duck with <code>ssh arduino@&lt;duck-ip&gt;</code> and run, with your Unique ID:
     <pre class="cmd">bash ~/xgoduck-iotconnect-1.2.0/iotconnect.sh cert <span id="cert-uid">MYUNIQUEID</span></pre>
     <span class="hint" style="display:block">Use the folder you extracted the installer to, if it's a different version.</span></li>
@@ -413,12 +421,15 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
       <div class="tile"><small>Live video</small><b id="t-video">&mdash;</b><span id="t-video-note">&nbsp;</span></div>
      </div>
      <div class="row" style="margin-top:12px">
+      <button id="videobtn" title="Starts the duck's camera stream and plays it here">Start video</button>
       <button data-cmd="snapshot" title="Takes a photo and uploads it to Telemetry Files">Snapshot</button>
       <button class="ghost" data-cmd="light" data-arg="on">Light on</button>
       <button class="ghost" data-cmd="light" data-arg="off">Light off</button>
      </div>
+     <div class="live hidden" id="livebox"><video id="livevid" autoplay playsinline muted></video><p id="livemsg"></p></div>
      <div class="shot" id="shot"><p>No snapshot yet.</p></div>
-     <p class="hint">Live video plays in the /IOTCONNECT portal: open the duck's device page and start its video stream.</p>
+     <p class="hint">Live video starts the duck's camera stream and plays it here. It stops when you press
+      <b>Stop video</b>, pick another duck or leave the page.</p>
     </div>
     <div class="card">
      <h2>Speaker</h2>
@@ -533,6 +544,7 @@ $("loginbtn").onclick=async()=>{
  }catch(e){$("loginstatus").innerHTML='<span class="err">'+esc(e.message)+'</span>';$("loginbtn").disabled=false}
 };
 document.querySelectorAll(".signout").forEach(b=>b.onclick=()=>{
+ stopVideo(true);
  sessionStorage.removeItem("dashSession");location.hash="";location.reload();
 });
 
@@ -565,6 +577,7 @@ async function boot(){
  if(!S.poll)S.poll=setInterval(refresh,3000);
 }
 function selectDevice(i){
+ if(S.device!==S.devices[i])stopVideo(true);
  S.device=S.devices[i];S.commands=S.cmdsByTpl[S.device.templateGuid]||{};S.seen=null;S.pending={};S.tagged=false;S.history=null;S.shotKey=null;
  $("devsel").value=String(i);
  log("viewing <b>"+esc(S.device.uniqueId)+"</b>","ok");
@@ -580,6 +593,7 @@ function showView(id){
  VIEWS.forEach(v=>$(v).classList.toggle("hidden",v!==id));
  if(id==="signupview")loadCaptcha();
  if(id!=="dash"&&S.poll){clearInterval(S.poll);S.poll=null;}
+ if(id!=="dash")stopVideo(true);
  window.scrollTo(0,0);
 }
 /* Cloudflare Turnstile on the sign-up form, when the backend has a site key. The backend
@@ -762,6 +776,111 @@ function requireNumber(value,min,max,label){
  if(n<min||n>max)throw new Error(label+" must be between "+min+" and "+max+".");
  return n;
 }
+/* ---------- live video ----------
+   POST /video {action:"start"} makes /IOTCONNECT start the duck's WebRTC stream and returns the channel and
+   temporary viewer credentials. The page joins the Kinesis Video Streams signaling channel as a VIEWER with
+   Amazon's browser SDK; the duck (python/cloud_video.py) is the MASTER. The duck needs a few seconds to start its
+   camera and join, and an offer sent before that is lost, so the page offers again every OFFER_RETRY_MS. */
+const KVS_SDK="https://unpkg.com/amazon-kinesis-video-streams-webrtc@2.9.0/dist/kvs-webrtc.min.js";
+const KVS_SDK_SRI="sha384-G0UVZqeJomjXpY5peRUwBuzPruXUFJL+R5KJnpICQUxKUfZdMDKZk7xIW+2H78B3";
+const OFFER_RETRY_MS=8000,VIDEO_START_TIMEOUT_MS=60000;
+// var, not const: showView() can call stopVideo() before this line has run.
+var LIVE={duid:null,info:null,pc:null,sc:null,timer:null,deadline:0,session:0};
+var kvsLoading=null;
+function loadKvs(){
+ if(window.KVSWebRTC)return Promise.resolve();
+ if(!kvsLoading)kvsLoading=new Promise((ok,bad)=>{
+  const js=document.createElement("script");
+  js.src=KVS_SDK;js.integrity=KVS_SDK_SRI;js.crossOrigin="anonymous";js.onload=ok;
+  js.onerror=()=>{kvsLoading=null;bad(new Error("The video player couldn't load. Check your connection or ad blocker."))};
+  document.head.appendChild(js);
+ });
+ return kvsLoading;
+}
+function setVideoUI(state,msg){
+ $("livebox").classList.toggle("hidden",state==="off");
+ $("livemsg").textContent=msg||"";
+ const b=$("videobtn");
+ b.textContent=state==="off"?"Start video":"Stop video";
+ b.classList.toggle("ghost",state!=="off");
+ if(state==="off")$("livevid").srcObject=null;
+}
+function closePeer(){
+ clearTimeout(LIVE.timer);LIVE.timer=null;
+ try{if(LIVE.sc)LIVE.sc.close()}catch(e){}
+ try{if(LIVE.pc)LIVE.pc.close()}catch(e){}
+ LIVE.sc=LIVE.pc=null;
+}
+function connectViewer(session){
+ closePeer();
+ const v=LIVE.info;
+ const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.kinesisvideo."+v.region+".amazonaws.com:443"}]
+  .concat(v.iceServers||[])});
+ pc.addTransceiver("video",{direction:"recvonly"});
+ const sc=new KVSWebRTC.SignalingClient({channelARN:v.channelARN,channelEndpoint:v.wssEndpoint,
+  clientId:"web-"+newCmdId(),role:KVSWebRTC.Role.VIEWER,region:v.region,systemClockOffset:0,
+  credentials:{accessKeyId:v.credentials.accessKeyId,secretAccessKey:v.credentials.secretAccessKey,
+   sessionToken:v.credentials.sessionToken}});
+ LIVE.pc=pc;LIVE.sc=sc;
+ const current=()=>LIVE.session===session&&LIVE.pc===pc;
+ sc.on("open",async()=>{
+  if(!current())return;
+  await pc.setLocalDescription(await pc.createOffer());
+  sc.sendSdpOffer(pc.localDescription);
+ });
+ sc.on("sdpAnswer",a=>{if(current())pc.setRemoteDescription(a).catch(e=>console.warn("video answer",e))});
+ sc.on("iceCandidate",c=>{if(current())pc.addIceCandidate(c).catch(()=>{})});
+ sc.on("error",e=>console.warn("video signaling",e));
+ pc.onicecandidate=({candidate})=>{if(candidate&&current())sc.sendIceCandidate(candidate)};
+ pc.ontrack=e=>{if(current())$("livevid").srcObject=e.streams[0]||new MediaStream([e.track])};
+ pc.onconnectionstatechange=()=>{
+  if(!current())return;
+  if(pc.connectionState==="connected"){clearTimeout(LIVE.timer);setVideoUI("live","");}
+  else if(pc.connectionState==="failed"||pc.connectionState==="disconnected"){
+   LIVE.deadline=Date.now()+VIDEO_START_TIMEOUT_MS;retryViewer(session,"Reconnecting…");
+  }
+ };
+ sc.open();
+ LIVE.timer=setTimeout(()=>{if(current()&&pc.connectionState!=="connected")retryViewer(session,"Waiting for the duck's camera…")},OFFER_RETRY_MS);
+}
+function retryViewer(session,msg){
+ if(LIVE.session!==session)return;
+ if(Date.now()<LIVE.deadline){setVideoUI("starting",msg);connectViewer(session);return}
+ stopVideo(true);
+ setVideoUI("off");
+ log("live video: the duck didn't answer. Check that it's online and its camera works, then try again.","err");
+}
+async function startVideo(){
+ const duid=S.device.uniqueId,session=++LIVE.session;
+ setVideoUI("starting","Starting the duck's camera…");
+ try{
+  const [,info]=await Promise.all([loadKvs(),
+   api("video",{method:"POST",body:JSON.stringify({uniqueId:duid,action:"start"})})]);
+  if(LIVE.session!==session){
+   // Stopped while starting: the stream did start, so stop it.
+   api("video",{method:"POST",body:JSON.stringify({uniqueId:duid,action:"stop"})}).catch(()=>{});
+   return;
+  }
+  LIVE.duid=duid;LIVE.info=info;LIVE.deadline=Date.now()+VIDEO_START_TIMEOUT_MS;
+  log("live video: starting <b>"+esc(duid)+"</b>","ok");
+  connectViewer(session);
+ }catch(e){
+  if(LIVE.session!==session)return;
+  setVideoUI("off");log("live video: "+esc(e.message),"err");
+ }
+}
+// Closes the viewer and, if this page started the stream, asks /IOTCONNECT to stop it. keepalive lets the
+// request finish while the page is closing.
+function stopVideo(tellDuck){
+ LIVE.session++;
+ closePeer();
+ const duid=LIVE.duid;LIVE.duid=null;LIVE.info=null;
+ setVideoUI("off");
+ if(tellDuck&&duid)api("video",{method:"POST",keepalive:true,body:JSON.stringify({uniqueId:duid,action:"stop"})})
+  .catch(e=>console.warn("video stop",e));
+}
+$("videobtn").onclick=()=>{if($("videobtn").textContent==="Start video")startVideo();else stopVideo(true)};
+window.addEventListener("pagehide",()=>stopVideo(true));
 function newCmdId(){
  const a=new Uint8Array(10);crypto.getRandomValues(a);
  return Array.from(a,b=>"abcdefghijklmnopqrstuvwxyz0123456789"[b%36]).join("");
@@ -977,7 +1096,7 @@ function drawChart(host,history,key,format,minSpan){
    +'" font-size="11" fill="'+css.getPropertyValue("--text-muted")+'">'+label+'</text>';});
  svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(H-B)+'" y2="'+(H-B)+'" stroke="'+css.getPropertyValue("--axis")+'"/>';
  const path=pts.map((p,i)=>(i?"L":"M")+sx(p.x).toFixed(1)+" "+sy(p.y).toFixed(1)).join("");
- const color=css.getPropertyValue("--series-1");
+ const color=css.getPropertyValue("--accent");
  svg+='<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
  const last=pts[pts.length-1];
  svg+='<circle cx="'+sx(last.x)+'" cy="'+sy(last.y)+'" r="4" fill="'+color+'" stroke="'+css.getPropertyValue("--surface-1")+'" stroke-width="2"/>';

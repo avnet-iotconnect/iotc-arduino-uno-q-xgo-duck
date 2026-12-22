@@ -35,6 +35,10 @@
 #                                     gets the delivery tag "#<cmdId>@<now, Unix ms>" (see
 #                                     python/cloud_commands.split_tag); the page re-sends the same cmdId
 #                                     until the duck's telemetry shows it
+#   POST /api/dash/video             {uniqueId, action: "start"|"stop"}. start asks /IOTCONNECT to start the duck's
+#                                     WebRTC stream and returns what a browser viewer needs: {channelARN,
+#                                     wssEndpoint, region, credentials, iceServers}. The credentials are
+#                                     temporary, from /IOTCONNECT, and only let a viewer join that channel
 # Outside portal mode, every route past /login also needs the X-Iotc-Solution-Key/
 # X-Iotc-Env/X-Iotc-Pf headers (see api() in dashboard.html).
 # -----------------------------------------------------------------------------
@@ -196,6 +200,37 @@ def json_body(body_raw):
     return b
 
 
+# Any Unique ID /IOTCONNECT accepts; portal ownership is checked separately.
+VIDEO_UID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+
+
+def video(c, token, b, src="?"):
+    duid, action = (b.get("uniqueId") or "").strip(), b.get("action")
+    if not VIDEO_UID_RE.match(duid) or action not in ("start", "stop"):
+        raise portal.PortalError(400, "uniqueId and action (start or stop) are required")
+    if portal.enabled():
+        # The stream calls run with the admin login, so first check the duck is this person's.
+        portal.owned_device(c, token, duid)
+        api = portal.admin()
+    else:
+        api = c
+    print("video %s from %s: %s" % (action, src, duid))
+    if action == "stop":
+        api.video_stream(duid, "stop")
+        return {"stopped": True}
+    d = api.start_video(duid)
+    creds = d.get("viewerCredentials") or {}
+    if not (d.get("channelARN") and d.get("wssEndpoint") and creds.get("accessKeyId")):
+        raise portal.PortalError(409, "This duck has no live video channel. It must be created with WebRTC "
+                                      "as its stream resource.")
+    region = d["channelARN"].split(":")[3] if d["channelARN"].count(":") >= 5 else ""
+    ice = [{"urls": s.get("uris") or [], "username": s.get("username") or "", "credential": s.get("password") or ""}
+           for s in d.get("iceServers") or [] if s.get("uris")]
+    return {"channelARN": d["channelARN"], "wssEndpoint": d["wssEndpoint"], "region": region,
+            "credentials": {k: creds.get(k) for k in ("accessKeyId", "secretAccessKey", "sessionToken", "expiration")},
+            "iceServers": ice}
+
+
 def dash(event, path, headers, body_raw):
     token = headers.get("authorization", "")
     token = token[7:] if token.lower().startswith("bearer ") else ""
@@ -273,6 +308,9 @@ def dash(event, path, headers, body_raw):
         stamp, latest, history, snapshot = telemetry_window(c, guid, duid)
         return resp(200, {"age_s": age_seconds(stamp) if stamp else None, "time": stamp,
                           "latest": latest, "history": history, "snapshot_url": snapshot})
+
+    if path.endswith("/video"):
+        return resp(200, video(c, token, json_body(body_raw), src))
 
     if path.endswith("/command"):
         b = json_body(body_raw)

@@ -147,3 +147,28 @@ class Client:
 
     def delete_device(self, guid):
         return self._req("DELETE", self.urls["deviceBaseUrl"] + "/Device/" + guid)
+
+    # -- live video (device API v2.1) -------------------------------------------
+    def start_video(self, duid):
+        """Starts the device's WebRTC stream, like the console's Start: /IOTCONNECT sends the device a
+        start-stream message. Returns the viewer details: {channelARN, wssEndpoint, httpsEndpoint,
+        viewerCredentials, iceServers}. GET client-streaming-url returns the same details but doesn't
+        start the device (verified 2026-12-22), so it's only used when the stream is already running."""
+        try:
+            out = self.video_stream(duid, "start")
+        except IoTConnectError as e:
+            # Already streaming (another viewer, or the console): just fetch the viewer details.
+            if "AlreadyStarted" not in str(e):
+                raise
+            out = {}
+        details = (out.get("data") or {}).get("webRtcDetails")
+        if details:
+            return details
+        q = urllib.parse.urlencode({"uniqueId": duid, "isWebRTC": "true"})
+        out = self._req("GET", self.urls["deviceBaseUrl"] + "/Device/client-streaming-url?" + q)
+        return (out.get("data") or {}).get("webRtcChannelDetailsResponse") or {}
+
+    def video_stream(self, duid, action):
+        """action "start" or "stop"."""
+        return self._req("PUT", self.urls["deviceBaseUrl"] + "/Device/video-stream",
+                         body={"uniqueId": duid, "action": action, "isWebRTC": True})

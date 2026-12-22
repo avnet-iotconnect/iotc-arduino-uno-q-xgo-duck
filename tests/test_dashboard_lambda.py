@@ -82,6 +82,20 @@ class FakeIotc:
                                      'cpId': 'CPID1', 'clientId': duid, 'deviceTemplateAuthType': 7}
         return {}
 
+    def start_video(self, duid):
+        self.calls.append(('start_video', duid))
+        return {'channelARN': 'arn:aws:kinesisvideo:us-east-1:111122223333:channel/%s/1' % duid,
+                'wssEndpoint': 'wss://v-1.kinesisvideo.us-east-1.amazonaws.com',
+                'httpsEndpoint': 'https://r-1.kinesisvideo.us-east-1.amazonaws.com',
+                'viewerCredentials': {'accessKeyId': 'AK', 'secretAccessKey': 'SK', 'sessionToken': 'ST',
+                                      'expiration': '2026-12-22T20:00:00.000Z'},
+                'iceServers': [{'uris': ['turn:t.example:443?transport=udp'], 'username': 'u', 'password': 'p',
+                                'ttl': 300}]}
+
+    def video_stream(self, duid, action):
+        self.calls.append(('video_stream', duid, action))
+        return {'message': 'Video stream stopped'}
+
     def device_by_unique_id(self, duid):
         if duid not in self.devices_by_uid:
             raise IoTConnectError('GET Device/uniqueId -> HTTP 404')
@@ -265,6 +279,73 @@ class PortalModeTest(unittest.TestCase):
         status, out = call(event('GET', '/api/dash/device/config', token=make_token('E-ANN'),
                                  qs={'uniqueId': 'duck-ann'}))
         self.assertEqual((status, out['uid'], out['cpid']), (200, 'duck-ann', 'CPID1'))
+
+
+    def test_video_start_and_stop_own_duck(self):
+        tok = make_token('E-ANN')
+        with patch('builtins.print'):
+            status, out = call(event('POST', '/api/dash/video', {'uniqueId': 'duck-ann', 'action': 'start'}, token=tok))
+            self.assertEqual(status, 200)
+            self.assertEqual((out['region'], out['credentials']['sessionToken']), ('us-east-1', 'ST'))
+            self.assertEqual(out['iceServers'], [{'urls': ['turn:t.example:443?transport=udp'],
+                                                  'username': 'u', 'credential': 'p'}])
+            self.assertEqual(call(event('POST', '/api/dash/video', {'uniqueId': 'duck-ann', 'action': 'stop'},
+                                        token=tok)), (200, {'stopped': True}))
+        self.assertIn(('start_video', 'duck-ann'), self.iotc.calls)
+        self.assertIn(('video_stream', 'duck-ann', 'stop'), self.iotc.calls)
+
+    def test_video_only_for_own_duck(self):
+        tok = make_token('E-ANN')
+        with patch('builtins.print'):
+            for b, status in (({'uniqueId': 'duck-lab', 'action': 'start'}, 404),
+                              ({'uniqueId': 'duck-lab', 'action': 'stop'}, 404),
+                              ({'uniqueId': 'duck-ann', 'action': 'explode'}, 400),
+                              ({'uniqueId': '../x', 'action': 'start'}, 400)):
+                self.assertEqual(call(event('POST', '/api/dash/video', b, token=tok))[0], status, b)
+        self.assertFalse([c for c in self.iotc.calls if c[0] in ('start_video', 'video_stream')])
+
+    def test_video_without_a_webrtc_channel(self):
+        self.iotc.start_video = lambda duid: {'channelARN': '', 'viewerCredentials': None}
+        with patch('builtins.print'):
+            status, out = call(event('POST', '/api/dash/video', {'uniqueId': 'duck-ann', 'action': 'start'},
+                                     token=make_token('E-ANN')))
+        self.assertEqual(status, 409)
+        self.assertIn('WebRTC', out['error'])
+
+
+class StartVideoTest(unittest.TestCase):
+    def client(self, start_error=None):
+        from iotc_client import Client
+        c = Client('SK', 'poc', 'aws')
+        c.urls = {'deviceBaseUrl': 'https://dev/api/v2.1'}
+        calls = []
+
+        def req(method, url, body=None, headers=None, timeout=30):
+            calls.append((method, url, body))
+            if method == 'PUT':
+                if start_error:
+                    raise IoTConnectError(start_error)
+                return {'data': {'webRtcDetails': {'channelARN': 'from-start'}}}
+            return {'data': {'webRtcChannelDetailsResponse': {'channelARN': 'from-get'}}}
+        c._req = req
+        return c, calls
+
+    def test_start_sends_the_start_action(self):
+        c, calls = self.client()
+        self.assertEqual(c.start_video('duck-ann'), {'channelARN': 'from-start'})
+        self.assertEqual(calls, [('PUT', 'https://dev/api/v2.1/Device/video-stream',
+                                  {'uniqueId': 'duck-ann', 'action': 'start', 'isWebRTC': True})])
+
+    def test_already_started_fetches_the_details(self):
+        c, calls = self.client('PUT -> HTTP 409: {"param":"VideoStreamAlreadyStarted"}')
+        self.assertEqual(c.start_video('duck-ann'), {'channelARN': 'from-get'})
+        self.assertEqual(calls[-1][:2], ('GET', 'https://dev/api/v2.1/Device/client-streaming-url?'
+                                                'uniqueId=duck-ann&isWebRTC=true'))
+
+    def test_other_start_errors_are_raised(self):
+        c, _ = self.client('PUT -> HTTP 500: boom')
+        with self.assertRaises(IoTConnectError):
+            c.start_video('duck-ann')
 
 
 class BringYourOwnAccountTest(unittest.TestCase):

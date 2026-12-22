@@ -1,15 +1,23 @@
-# XGO-Duck Dashboard
+# XGO-Duck /IOTCONNECT Interface
 
 <img src="../../docs/images/iotconnect-dashboard.png" width="700"/>
 
-A web dashboard for driving an XGO-Duck through /IOTCONNECT and watching its telemetry.
+A website for onboarding XGO-Ducks to /IOTCONNECT and driving them: a product page, sign-up and log-in, **My ducks**
+(add a duck from its certificate, download its configuration, remove it), and a dashboard with live telemetry and
+every command.
 
 It has the same architecture as the
 [iotc-arduino-ventuno-q-rover](https://github.com/avnet-iotconnect/iotc-arduino-ventuno-q-rover) dashboard.
 The page is published with GitHub Pages at [https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/](https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/).
 An AWS Lambda behind an HTTP API passes its /IOTCONNECT REST calls through.
-Each person signs in with their own solution key, environment, email and password,
-and the browser sends the solution key and environment with every request.
+
+The backend runs in one of two modes:
+
+- **Portal mode** (Avnet's deployment): locked to Avnet's /IOTCONNECT account, with sign-up and device onboarding.
+  People sign in with just an email and password. See [Portal Mode](#portal-mode).
+- **Bring-your-own-account mode** (the default for your own deployment): the page shows only the dashboard. Each
+  person signs in with their own solution key, environment, email and password, and the browser sends the solution
+  key and environment with every request.
 
 ```
  browser (dashboard.html)
@@ -25,8 +33,9 @@ and the browser sends the solution key and environment with every request.
 | Panel | Source |
 |---|---|
 | Status | The newest telemetry message, polled every 3 seconds |
-| Safety, Walk, Posture, Camera, Speaker | `POST template-command/device/{guid}/send` with the commands in [docs/iotconnect.md](../../docs/iotconnect.md#10-commands) |
+| Safety, Walk, Posture, Camera, Speaker | `POST template-command/device/{guid}/send` with the commands in [docs/iotconnect.md](../../docs/iotconnect.md#8-commands) |
 | Camera and Speaker states | The A/V fields of the newest telemetry message |
+| Live video | `POST /api/dash/video`, then a WebRTC viewer in the browser. See below |
 | Newest snapshot | Its file name from the `snapshot` field. If the telemetry history includes the file-upload record with a full https link, the image itself |
 | Charts | `battery_v` and `tilt_deg` from every telemetry message of the last 10 minutes |
 | Activity | Commands this browser sent, and each `cmd_result` the duck reports |
@@ -51,7 +60,27 @@ with recent timestamps, so it's only used for the live indicator when the 10-min
 Snapshots go to the device's Telemetry Files, not telemetry. The /IOTCONNECT REST API used here has no documented
 call for reading those files, so the page shows the image only if attribute-history happens to return the file-upload
 record with a full https link. Otherwise it names the file and points to the console's **Telemetry Files** tab.
-Live video plays in the console's video stream view, not on this page.
+
+### Live Video
+
+**Start video** calls the backend's `POST /api/dash/video` with `action: "start"`. The backend calls
+`PUT /api/v2.1/Device/video-stream` with `{uniqueId, action: "start", isWebRTC: true}`, which makes /IOTCONNECT send the
+duck a start-stream message, like the console's **Start**. The reply holds the Kinesis Video Streams signaling channel,
+its endpoints, temporary viewer credentials and TURN servers. If the stream is already running, `start` answers
+409 `VideoStreamAlreadyStarted`, and the backend fetches the same details with
+`GET /api/v2.1/Device/client-streaming-url?uniqueId=&isWebRTC=true` instead. That call alone doesn't start the duck.
+
+The page joins the channel as a **viewer** with Amazon's
+[KVS WebRTC browser SDK](https://github.com/awslabs/amazon-kinesis-video-streams-webrtc-sdk-js) (2.9.0, loaded from
+unpkg with a Subresource Integrity hash), and the duck (`python/cloud_video.py`) answers as the **master**. The duck
+needs a few seconds to start its camera and join, and an offer sent before that is lost, so the page offers again every
+8 seconds for up to a minute.
+
+**Stop video**, switching ducks, signing out or closing the page sends `action: "stop"`
+(`PUT .../video-stream` with `action: "stop"`). That stops the stream for every viewer.
+
+In portal mode the backend checks that the duck is in the person's own entity, then makes both calls with the admin
+login. The viewer credentials come from /IOTCONNECT and only allow joining that duck's channel.
 
 ## Deployment
 

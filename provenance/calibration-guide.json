@@ -115,7 +115,7 @@
   "ui_status": "All 15 servo centers saved requires acknowledgements for both writes. The calibration leaves the servos unloaded.",
   "default_pose_test": {
     "asset": "assets/cal-default-pose.jpg",
-    "source": "User-supplied reference photo, identical to docs/images/default-pose-reference.jpg",
+    "source": "User-supplied reference photo",
     "endpoint": "/api/cal/default-pose",
     "workflow": "Exit calibration, enter Hold using the existing mode transition and show enable status for visual comparison. The test uses a two-second heartbeat. Unloading, exit or expiration ends the test."
   },

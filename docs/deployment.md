@@ -1,6 +1,6 @@
 # Installing, Updating and Building
 
-To install XGO-Duck, follow [step 3 of the README](../README.md#3-install-xgo-duck).
+To install XGO-Duck, follow [step 2 of the README](../README.md#2-install-xgo-duck-software).
 
 ## Updating and Rollback
 
