@@ -196,7 +196,7 @@ Sent every 5 seconds, and about 1.5 seconds after each command.
 | `posture` | STRING | `standing`, `walking`, `sitting`, `default-pose`, `recovering`, `torque-off` or `setup` |
 | `mode` | STRING | Controller mode, `off`, `shadow`, `hold`, `policy`, `calibrate` or `servo_debug` |
 | `action` | STRING | The current queued action and its state, e.g. `move running` |
-| `owner` | STRING | Who controls motion, `web` (nobody), `cockpit`, `gamepad`, `voice` or `cloud` |
+| `owner` | STRING | Who controls motion, `web` (nobody), `cockpit` (the control page's joystick or [Bluetooth control](bluetooth.md)), `gamepad`, `voice` or `cloud` |
 | `cmd` / `cmd_result` | STRING | The last cloud command and its outcome |
 | `battery_v` | DECIMAL | Battery voltage. A full 2S pack is about 8.2 V |
 | `battery_low` | INTEGER | `1` while low-battery protection is active |
@@ -230,7 +230,7 @@ The camera and speaker fields are left out if the board's media service isn't an
 | **connection error** with `DeviceConfigError` | The device doesn't match the certificate. Repeat steps 3–4 with the same Unique ID |
 | **That Unique ID is taken** when adding a duck | Another user has it. Choose another, run `iotconnect.sh cert` again with it, and paste the new certificate |
 | `failed: Motion not ready` | Duck isn't standing steadily, or feedback is missing. Check the Servos tile, then send `stand` |
-| `failed: Local control owns motion` | Release the gamepad (turn off **Gamepad control**) or close the cockpit joystick |
+| `failed: Local control owns motion` | Release the gamepad (turn off **Gamepad control**), close the cockpit joystick or let go of the Bluetooth pad |
 | `failed: Cloud motion is turned off` | Turn on **Allow cloud motion** on the local control page |
 | `blocked: ...` on a forward move | The ToF sensor sees an obstacle. Move back or turn |
 | Dashboard shows **offline** | Check the board's internet access and the App log (`arduino-app-cli app logs <app>`), lines starting with `[cloud]` |

@@ -50,15 +50,15 @@ apt-get install -y --no-upgrade python3-dbus python3-dbus-next python3-gi python
 install -d -m 0755 -o arduino -g arduino "$app_root/data"
 install -d -m 0700 -o arduino -g arduino "$app_root/data/voice-state"
 python3 "$app_root/tools/prepare-ai-native.py"
-# Root code is read-only to the App user. BLE exposes only Wi-Fi provisioning;
-# the Unix socket adds a fixed advertisement toggle to the existing operations.
+# Root code is read-only to the App user. BLE exposes Wi-Fi provisioning and, only while the
+# control page allows it, paired-device Bluetooth control through the App's local joystick API.
 support_dir=/usr/local/lib/xgoduck-ai-support
 install -d -m 0755 "$support_dir"
 install -m 0644 "$app_root/python/vendor/luwu_os/LICENSE" "$support_dir/LICENSE-luwu-os"
 for file in server.py input_reader.py unitree_remote.py usb_role.py; do
     install -m 0644 "$app_root/tools/gamepad/$file" "$support_dir/$file"
 done
-for file in ai_server.py audio_caps.py blufi.py provisioning.py usb_prepare.py sketch_cache.py release_firmware.py; do
+for file in ai_server.py audio_caps.py blufi.py ble_control.py provisioning.py usb_prepare.py sketch_cache.py release_firmware.py; do
     install -m 0644 "$app_root/tools/ai-support/$file" "$support_dir/$file"
 done
 python3 - "$app_root" <<'PY'

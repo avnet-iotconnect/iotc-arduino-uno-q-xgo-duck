@@ -28,7 +28,8 @@ This demo builds on their work and adds [Avnet /IOTCONNECT](https://www.iotconne
 the /IOTCONNECT Solution, a website to onboard and drive ducks.
 
 Luwu Dynamics' software also has its own local controls, including a Bluetooth gamepad and a phone app with voice chat.
-This demo is driven from the /IOTCONNECT Solution and doesn't cover them. For those, see the
+This demo is driven from the /IOTCONNECT Solution, over the cloud or [over Bluetooth](docs/bluetooth.md), and doesn't
+cover them. For those, see the
 [xgoduck_runtime_arduino](https://github.com/LuwuDynamics/xgoduck_runtime_arduino) repository.
 
 The robot kit is sold by Luwu Dynamics: **[buy the XGO-Duck electronics kit with audio/video](https://shop.xgorobot.com/products/xgo-duck-biped-robot-electronics-kit-with-audio-video-arduino-uno-q-not-included#xgo-duck-template--28091914223867__xgo_duck_editable_H3YmfW-build)**.
@@ -189,6 +190,9 @@ The Solution walks you through these steps and shows the exact commands. Keep an
 > [!WARNING]
 > Duck can walk off a table. Keep someone next to it whenever it is driven from the cloud.
 
+**Nearby, without the cloud:** turn on **Allow Bluetooth control** on Duck's control page, then drive it from Chrome
+or Edge on an Android phone or a computer with the Solution's **Bluetooth** page. See [Bluetooth control](docs/bluetooth.md).
+
 Every command, telemetry field and fix is in the [/IOTCONNECT guide](docs/iotconnect.md). To use your own
 /IOTCONNECT account instead, see [Using Your Own /IOTCONNECT Account](docs/iotconnect.md#using-your-own-iotconnect-account).
 
@@ -204,4 +208,5 @@ Every command, telemetry field and fix is in the [/IOTCONNECT guide](docs/iotcon
 - [/IOTCONNECT Python Lite SDK](https://github.com/avnet-iotconnect/iotc-python-lite-sdk)
 - [XGO-Duck /IOTCONNECT Solution](https://duck.app.iotconnect.io/), to onboard and drive your duck
 - [docs/iotconnect.md](docs/iotconnect.md), the /IOTCONNECT setup, commands and telemetry
+- [docs/bluetooth.md](docs/bluetooth.md), driving a nearby duck over Bluetooth from Chrome or Edge
 - [cloud/README.md](cloud/README.md), developer notes for the /IOTCONNECT integration

@@ -57,6 +57,11 @@
   <div class="buttons"><label class="mode-toggle"><input id="cloud-motion" type="checkbox" role="switch" disabled><span data-zh="允许云端运动">Allow cloud motion</span> <span id="cloud-motion-state">—</span></label></div>
   <p class="hint" id="cloud-detail">—</p>
 </section>
+<section id="bluetooth-panel">
+  <h2><span data-zh="蓝牙控制">Bluetooth control</span> <span id="bt-state" class="cloud-state offline">—</span></h2>
+  <div class="buttons"><label class="mode-toggle"><input id="bt-enabled" type="checkbox" role="switch" disabled><span data-zh="允许蓝牙控制">Allow Bluetooth control</span> <span id="bt-enabled-state">—</span></label><button id="bt-pair" disabled data-zh="配对手机或电脑">Pair a phone or PC</button><button id="bt-forget" disabled data-zh="清除已配对设备">Forget paired devices</button></div>
+  <p class="hint" id="bt-detail">—</p>
+</section>
 <section><h2 data-zh="头部与嘴部">Head and mouth</h2><div class="controls" id="head-controls"></div><p class="hint" data-zh="拖动滑块可调整头部姿态和嘴部开合。">Move the sliders to adjust the head and open or close the mouth.</p></section>
 <section>
   <h2><span data-zh="动作参数">Action settings</span> · <span id="action-profile" data-zh="行走 / 其他模型">Walking / other models</span></h2>
@@ -87,4 +92,4 @@
     </figure>
   </div>
 </section>
-</main><script src="panel-language.js"></script><script src="remote-control-notice.js"></script><script src="app.js?v=rear-cover-notice"></script><script src="cloud.js"></script></html>
+</main><script src="panel-language.js"></script><script src="remote-control-notice.js"></script><script src="app.js?v=rear-cover-notice"></script><script src="cloud.js"></script><script src="bluetooth.js"></script></html>

@@ -48,6 +48,9 @@ class Agent(dbus.service.Object):
         self.manager = manager
 
     def check(self, device):
+        allow = getattr(self.manager, 'allow_pairing', None)
+        if allow is not None and allow(str(device)):
+            return  # Bluetooth control's pairing window, opened on the Duck page (ble_control.py)
         if str(device) != self.manager.pending:
             raise Rejected('Select this controller in the Duck page first.')
 
@@ -87,6 +90,7 @@ class Bluetooth:
         self.lock = threading.RLock()
         self.state = {'available': False, 'devices': [], 'error': '', 'busy': False}
         self.pending = None
+        self.allow_pairing = None  # set by ai_server.py: Bluetooth control's pairing window
         self.paths = {}
         self.scan_until = 0
         self.reader = InputReader()

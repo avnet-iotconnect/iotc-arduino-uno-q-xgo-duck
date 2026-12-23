@@ -27,6 +27,7 @@ from voice_config import VoiceConfig
 from voice_region import register_voice_region
 from voice_supervisor import VoiceSupervisor
 from cloud_settings import CloudSettings
+from bluetooth_control import BluetoothControl
 from local_ipc import JsonServer, request
 from app_paths import DATA, PRIVATE, ROOT
 from mouth_ipc import MouthReceiver
@@ -41,6 +42,7 @@ voice_config = VoiceConfig()
 cloud_settings = CloudSettings()
 access = MotionAccess(controller, remote_allowed=lambda: voice_config.get()['remote_motion_enabled'],
                       cloud_allowed=cloud_settings.motion_enabled)
+bluetooth = BluetoothControl()
 token = secrets.token_urlsafe(32)
 mouth_path = PRIVATE / 'mouth.sock'
 os.environ['DUCK_MOUTH_SOCKET'] = str(mouth_path)
@@ -249,6 +251,33 @@ def cloud_motion(request: Request, body: dict):
                 access.cancel('Cloud motion turned off on the control page.')
     return cloud_status()
 
+def bluetooth_status():
+    return bluetooth.status()
+
+def bluetooth_control(request: Request, body: dict):
+    origin = request.headers.get('origin')
+    if (request.headers.get('x-duck-bluetooth') != '1' or
+            origin and urlsplit(origin).netloc != request.headers.get('host')):
+        raise HTTPException(403, 'Request origin mismatch.')
+    try:
+        if set(body) == {'enabled'}:
+            driving = bluetooth.controller_ids()
+            bluetooth.set_enabled(body['enabled'])
+            if not body['enabled']:
+                # Stop a browser that is driving over Bluetooth now, not when its lease runs out.
+                with access.lock:
+                    if access.cockpit_driver in driving:
+                        access._release_cockpit()
+        elif body == {'pair': True}:
+            bluetooth.open_pairing()
+        elif body == {'forget': True}:
+            bluetooth.forget()
+        else:
+            raise ValueError('Expected enabled, pair or forget.')
+    except (OSError, ValueError) as exc:
+        raise HTTPException(400, str(exc))
+    return bluetooth.status()
+
 def app_version():
     try:
         version = (ROOT / 'version.txt').read_text(encoding='utf-8').strip()
@@ -263,6 +292,8 @@ ui.expose_api('GET', '/api/tof/status', tof.status)
 ui.expose_api('GET', '/api/voice/status', voice.status)
 ui.expose_api('GET', '/api/cloud/status', cloud_status)
 ui.expose_api('POST', '/api/cloud/motion', cloud_motion)
+ui.expose_api('GET', '/api/bluetooth/status', bluetooth_status)
+ui.expose_api('POST', '/api/bluetooth/control', bluetooth_control)
 register_voice_region(ui, voice, voice_config)
 ui.expose_api('POST', '/api/mode', mode)
 ui.expose_api('POST', '/api/heading-hold', heading_hold)
@@ -300,6 +331,7 @@ mouth_receiver.start()
 access.start()
 voice.start()
 cloud.start()
+bluetooth.start()
 try:
     App.run()
 finally:
@@ -310,6 +342,7 @@ finally:
     access.close()
     voice.close()
     cloud.close()
+    bluetooth.close()
     ipc.close()
     try:
         controller.stop()

@@ -92,6 +92,7 @@ label{display:block;font-size:.78rem;color:var(--text-secondary);margin:9px 0 4p
 /* ---- controls ---- */
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1 1 120px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btcontrols.off{opacity:.55;pointer-events:none}.btcontrols>.card,.btcontrols>.two{margin-top:14px}
 .estop{display:grid;grid-template-columns:1fr 1fr;gap:8px}.estop button{padding:14px 10px;font-size:1.05rem}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:420px}
 .pad button{padding:14px 4px}.pad .arrow{display:block;font-size:1.35rem;line-height:1.1}
@@ -292,11 +293,6 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
   </div>
  </div>
 
- <div class="card hidden" id="btcard">
-  <h2>Bluetooth control</h2>
-  <p id="btmsg" style="margin:6px 0 0"></p>
- </div>
-
  <div class="card hidden" id="addcard">
   <h2>Add a duck</h2>
   <p class="sub">The duck makes its own key and certificate; the key never leaves it.</p>
@@ -369,6 +365,105 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
  </div>
  <p class="portal" style="text-align:center;font-size:.9rem">No account yet? <button class="linkbtn" data-go="signup">Sign up</button>
   &middot; <button class="linkbtn" data-go="home">Back</button></p>
+</div>
+
+<div id="btview" class="hidden">
+ <header>
+  <div class="brand">Avnet<span class="slash">/</span><span>IOTCONNECT</span><span class="prod">&nbsp;&middot; XGO-Duck</span></div>
+  <span class="pill" id="btpill">Not connected</span>
+  <span class="spacer"></span>
+  <button class="ghost" id="btback">Back</button>
+  <button class="ghost themebtn" title="Toggle light/dark">&#9788;</button>
+ </header>
+
+ <div class="card">
+  <h2>Bluetooth control</h2>
+  <p class="sub">Drive a duck near you straight from this browser over Bluetooth. Commands go directly to the duck,
+   not through /IOTCONNECT.</p>
+  <p class="notice hidden" id="btunsupported">This browser can't use Bluetooth. Use Chrome or Edge on an Android phone
+   or a computer. iPhone and iPad browsers, and Firefox, don't support Web Bluetooth.</p>
+  <ol class="howto" id="bthowto">
+   <li>On the duck's own control page, <code>http://&lt;duck-ip&gt;:9527/</code>, turn on <b>Allow Bluetooth control</b>
+    in the <b>Bluetooth control</b> panel. Turning it on opens a 2-minute pairing window; to pair another phone or PC
+    later, press <b>Pair a phone or PC</b>.</li>
+   <li>Press <b>Connect</b> below and pick the duck, named <b>XGO-Duck</b> and four characters.</li>
+   <li>Accept the pairing request your phone or computer shows. Paired devices connect again any time without a
+    pairing window.</li>
+  </ol>
+  <div class="row" style="margin-top:12px">
+   <button class="go" id="btconnect">Connect</button>
+   <button class="ghost hidden" id="btdisconnect">Disconnect</button>
+  </div>
+  <div class="tiles" style="margin-top:12px">
+   <div class="tile"><small>Duck</small><b id="bt-name">&mdash;</b><span id="bt-link">&nbsp;</span></div>
+   <div class="tile"><small>Battery</small><b id="bt-battery">&mdash;</b><span id="bt-battery-note">&nbsp;</span></div>
+   <div class="tile"><small>Mode</small><b id="bt-mode">&mdash;</b><span id="bt-hz">&nbsp;</span></div>
+   <div class="tile"><small>Control</small><b id="bt-owner">&mdash;</b><span>&nbsp;</span></div>
+  </div>
+ </div>
+
+ <div class="btcontrols">
+  <div class="card">
+   <h2>Safety</h2>
+   <div class="estop">
+    <button class="red" data-bt="stop" title="Stops travel. Keeps Duck balancing.">Stop</button>
+    <button class="red" data-bt="torque_off" title="Releases every servo. Duck may fall over.">Torque off</button>
+   </div>
+   <p class="hint">Stop and Torque off work whoever is driving.</p>
+  </div>
+
+  <div class="two">
+   <div class="card">
+    <h2>Walk</h2>
+    <p class="sub">Press and hold a direction; Duck stops when you let go. Stand Duck up first.</p>
+    <div class="fields">
+     <label>Speed %<input id="btspeed" type="number" min="10" max="100" step="10" value="60"></label>
+    </div>
+    <div class="pad">
+     <button class="go" data-btdir="turn-left"><span class="arrow">&#8634;</span>Turn left</button>
+     <button class="go" data-btdir="forward"><span class="arrow">&#8593;</span>Forward</button>
+     <button class="go" data-btdir="turn-right"><span class="arrow">&#8635;</span>Turn right</button>
+     <button class="go" data-btdir="left"><span class="arrow">&#8592;</span>Left</button>
+     <button class="red" data-bt="stop">Stop</button>
+     <button class="go" data-btdir="right"><span class="arrow">&#8594;</span>Right</button>
+     <span></span>
+     <button class="go" data-btdir="backward"><span class="arrow">&#8595;</span>Back</button>
+     <span></span>
+    </div>
+    <p class="hint">Full speed: 0.15 m/s forward and back, 0.3 m/s sideways, 1 rad/s turning, the same as the duck's
+     own control page.</p>
+   </div>
+   <div class="card">
+    <h2>Posture</h2>
+    <p class="sub">Stand balances on the walking policy. Default pose is a static hold with no balance.</p>
+    <div class="row">
+     <button class="go" data-bt="stand">Stand</button>
+     <button class="go" data-bt="sit">Sit</button>
+     <button class="go" data-bt="default_pose">Default pose</button>
+    </div>
+    <h2 style="margin-top:16px">Tricks</h2>
+    <div class="row">
+     <button class="go" data-bt="pick" title="Bends down and grabs with the beak">Pick</button>
+     <button class="go" data-bt="roulade" title="Rolls over once">Tumble</button>
+     <button class="go" data-bt="left_kick">Kick left</button>
+     <button class="go" data-bt="right_kick">Kick right</button>
+    </div>
+    <h2 style="margin-top:16px">Head</h2>
+    <div class="row">
+     <button class="go" data-bt="head_left">Look left</button>
+     <button class="go" data-bt="head_center">Look ahead</button>
+     <button class="go" data-bt="head_right">Look right</button>
+     <button class="go" data-bt="mouth_open">Open beak</button>
+     <button class="go" data-bt="mouth_close">Close beak</button>
+    </div>
+   </div>
+  </div>
+
+  <div class="card">
+   <h2>Activity</h2>
+   <div class="log" id="btlog" style="min-height:120px;max-height:260px"></div>
+  </div>
+ </div>
 </div>
 
 <div id="dash" class="hidden">
@@ -624,12 +719,13 @@ function selectDevice(i){
    Portal mode (the backend's /config says so): a product page, sign-up, and "My ducks" for adding and
    removing ducks, all in the one /IOTCONNECT account the backend is locked to. Otherwise this is the
    bring-your-own-account dashboard: sign in with your own solution key and environment. */
-const VIEWS=["landing","loginview","signupview","homeview","dash"];
+const VIEWS=["landing","loginview","signupview","homeview","dash","btview"];
 function showView(id){
  VIEWS.forEach(v=>$(v).classList.toggle("hidden",v!==id));
  if(id==="signupview")loadCaptcha();
  if(id!=="dash"&&S.poll){clearInterval(S.poll);S.poll=null;}
  if(id!=="dash")stopVideo(true);
+ if(id!=="btview"&&typeof BT!=="undefined"&&BT&&BT.cmd)btDisconnect();
  window.scrollTo(0,0);
 }
 /* Cloudflare Turnstile on the sign-up form, when the backend has a site key. The backend
@@ -824,15 +920,162 @@ $("addbtn").onclick=async()=>{
 $("installdone").onclick=()=>boot();
 
 /* ---------- Bluetooth ----------
-   Local control over Web Bluetooth needs a Bluetooth service in the duck App, which isn't released yet. */
-document.querySelectorAll(".bluetooth").forEach(b=>b.onclick=()=>{
- $("addcard").classList.add("hidden");$("installcard").classList.add("hidden");
- $("btmsg").innerHTML=navigator.bluetooth
-  ?"Bluetooth control of a nearby duck is coming in an upcoming duck App update. Until then, add your duck to drive it through /IOTCONNECT."
-  :"Bluetooth control needs Chrome or Edge on a computer or Android phone; iPhone and iPad browsers don't support Web Bluetooth. "
-   +"It's coming in an upcoming duck App update.";
- $("btcard").classList.remove("hidden");
+   Drives a nearby duck over Web Bluetooth (Chrome or Edge on Android, Windows, macOS, ChromeOS or Linux), with no
+   account or cloud. The duck's side is tools/ai-support/ble_control.py: one characteristic takes short text
+   commands, another notifies results and a status line every second. Both need an encrypted link, so the first
+   connection makes the browser pair; the duck accepts a new device only while its control page's pairing window
+   is open. A held direction is re-sent every BT_DRIVE_MS; the duck stops it 0.4 s after the last one. */
+const BT_SERVICE="d3020001-88c3-470f-bc32-c86edc3752f7";
+const BT_COMMAND="d3020002-88c3-470f-bc32-c86edc3752f7";
+const BT_STATUS="d3020003-88c3-470f-bc32-c86edc3752f7";
+const BT_DRIVE_MS=150;
+// Full-speed direction for each pad button: forward/back m/s, sideways m/s, turn rad/s (the duck's cockpit limits).
+const BT_DIRS={forward:[.15,0,0],backward:[-.15,0,0],left:[0,.3,0],right:[0,-.3,0],"turn-left":[0,0,1],"turn-right":[0,0,-1]};
+const BT_NAMES={stop:"Stop",torque_off:"Torque off",stand:"Stand",sit:"Sit",default_pose:"Default pose",pick:"Pick",
+ roulade:"Tumble",left_kick:"Kick left",right_kick:"Kick right",head_left:"Look left",head_right:"Look right",
+ head_center:"Look ahead",mouth_open:"Open beak",mouth_close:"Close beak",d:"Walk",hi:"Connect",r:"Let go"};
+var BT={dev:null,cmd:null,status:null,queue:[],drive:null,busy:false,held:null,timer:null,leaving:false};
+function btlog(m,cls){
+ const d=document.createElement("div");
+ d.innerHTML='<span class="dim">'+new Date().toLocaleTimeString()+'</span> <span class="'+(cls||"")+'">'+m+'</span>';
+ $("btlog").prepend(d);
+ while($("btlog").children.length>100)$("btlog").lastChild.remove();
+}
+function btUI(state,detail){
+ const on=state==="connected";
+ $("btpill").textContent=on?"Connected":state==="connecting"?"Connecting…":"Not connected";
+ $("btpill").classList.toggle("live",on);
+ $("btconnect").classList.toggle("hidden",on);$("btconnect").disabled=state==="connecting";
+ $("btdisconnect").classList.toggle("hidden",!on);
+ document.querySelector(".btcontrols").classList.toggle("off",!on);
+ $("bthowto").classList.toggle("hidden",on);  // keeps Safety and the pad near the top on a phone
+ $("bt-name").textContent=BT.dev&&BT.dev.name||"—";
+ $("bt-link").textContent=detail||(on?"paired":" ");
+ if(!on)["bt-battery","bt-mode","bt-owner"].forEach(id=>$(id).textContent="—");
+}
+function showBluetooth(){
+ showView("btview");
+ $("btunsupported").classList.toggle("hidden",!!navigator.bluetooth);
+ $("btconnect").disabled=!navigator.bluetooth;
+ btUI(BT.cmd?"connected":"off");
+}
+document.querySelectorAll(".bluetooth").forEach(b=>b.onclick=showBluetooth);
+$("btback").onclick=()=>{btDisconnect();if(S.portal)showHome();else showView("dash");};
+// Writes go one at a time (a browser allows only one GATT operation at once). Stop and Torque off jump the
+// queue; a held direction only ever sends its newest value.
+function btSend(text){
+ if(!BT.cmd)return;
+ if(text==="stop"||text==="torque_off"){BT.queue=[text];BT.drive=null;}
+ else BT.queue.push(text);
+ btPump();
+}
+async function btPump(){
+ if(BT.busy)return;BT.busy=true;
+ try{
+  while(BT.cmd&&(BT.queue.length||BT.drive)){
+   const drive=!BT.queue.length,text=drive?BT.drive:BT.queue.shift();
+   if(drive)BT.drive=null;
+   const data=new TextEncoder().encode(text);
+   if(drive&&BT.cmd.writeValueWithoutResponse)await BT.cmd.writeValueWithoutResponse(data);
+   else if(BT.cmd.writeValueWithResponse)await BT.cmd.writeValueWithResponse(data);
+   else await BT.cmd.writeValue(data);
+  }
+ }catch(e){
+  if(BT.cmd)btlog("couldn't send to the duck: "+esc(e.message),"err");
+ }finally{BT.busy=false}
+}
+function btTwist(dir){
+ const pct=Math.max(10,Math.min(100,+$("btspeed").value||60))/100;
+ return BT_DIRS[dir].map(v=>+(v*pct).toFixed(3));
+}
+function btHold(dir){
+ btLetGo(false);
+ BT.held=dir;
+ const send=()=>{if(BT.held===dir){BT.drive="d "+btTwist(dir).join(" ");btPump();}};
+ send();BT.timer=setInterval(send,BT_DRIVE_MS);
+}
+function btLetGo(tell=true){
+ const was=BT.held;
+ BT.held=null;BT.drive=null;
+ if(BT.timer){clearInterval(BT.timer);BT.timer=null}
+ if(was&&tell)btSend("r");
+}
+document.querySelectorAll("[data-btdir]").forEach(b=>{
+ b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture&&b.setPointerCapture(e.pointerId);btHold(b.dataset.btdir)});
+ ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,()=>{if(BT.held===b.dataset.btdir)btLetGo()}));
+ b.addEventListener("contextmenu",e=>e.preventDefault());
 });
+document.querySelectorAll("[data-bt]").forEach(b=>b.onclick=()=>{btLetGo(false);btSend(b.dataset.bt)});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)btLetGo()});
+function btNote(ev){
+ let m;try{m=JSON.parse(new TextDecoder().decode(ev.target.value))}catch(e){return}
+ if("s" in m){
+  const s=m.s;
+  if(!s){$("bt-link").textContent=m.e||"duck App not answering";return}
+  $("bt-link").textContent="paired";
+  $("bt-battery").textContent=s.bat!=null?s.bat.toFixed(2)+" V":"—";
+  $("bt-battery-note").textContent=s.low?"low — charge soon":" ";
+  $("bt-battery-note").className=s.low?"warn":"";
+  $("bt-mode").textContent=s.mode||"—";
+  $("bt-hz").textContent=s.hz!=null?"feedback "+s.hz+" Hz":" ";
+  $("bt-owner").textContent=s.own==="cockpit"?"joystick":s.own||"—";
+  return;
+ }
+ const what=BT_NAMES[m.c]||esc(m.c||"command");
+ if(m.e){
+  btlog(what+" → "+esc(m.e),"err");
+  if(m.c==="hi"||/isn't paired/.test(m.e))btUI("connected","not allowed yet");
+ }
+ else if(m.c==="hi")btlog("connected to <b>"+esc(BT.dev&&BT.dev.name||"duck")+"</b>","ok");
+ else if(m.c!=="r")btlog(what+" → ok","ok");
+}
+function btGone(){
+ const was=!!BT.cmd;
+ btLetGo(false);
+ BT.cmd=BT.status=null;BT.queue=[];BT.busy=false;
+ if(was&&!BT.leaving)btlog("Bluetooth disconnected. Press Connect to reconnect.","warn");
+ BT.leaving=false;
+ btUI("off");
+}
+function btDisconnect(){
+ if(!BT.dev||!BT.dev.gatt.connected){btGone();return}
+ btLetGo();BT.leaving=true;
+ // Give the let-go a moment to go out before the link closes; the duck also stops 0.4 s after it.
+ setTimeout(()=>{try{BT.dev.gatt.disconnect()}catch(e){btGone()}},200);
+}
+$("btdisconnect").onclick=btDisconnect;
+$("btconnect").onclick=async()=>{
+ if(!navigator.bluetooth)return;
+ btUI("connecting");
+ try{
+  if(!BT.dev||!BT.dev.gatt){
+   BT.dev=await navigator.bluetooth.requestDevice({filters:[{services:[BT_SERVICE]}]});
+   BT.dev.addEventListener("gattserverdisconnected",btGone);
+  }
+  btUI("connecting");
+  const server=await BT.dev.gatt.connect();
+  const svc=await server.getPrimaryService(BT_SERVICE);
+  const status=await svc.getCharacteristic(BT_STATUS),cmd=await svc.getCharacteristic(BT_COMMAND);
+  status.addEventListener("characteristicvaluechanged",btNote);
+  // The first encrypted operation; an unpaired browser shows its pairing request here.
+  await status.startNotifications();
+  BT.status=status;BT.cmd=cmd;
+  btUI("connected");
+  btSend("hi");
+ }catch(e){
+  const name=e&&e.name;
+  if(name==="NotFoundError"&&/cancel/i.test(e.message)){btlog("no duck chosen. If yours isn't listed, check that "
+   +"<b>Allow Bluetooth control</b> is on in its control page and it's within a few metres.","warn");BT.dev=null;}
+  else if(name==="NotFoundError"){btlog("no duck found. Check that <b>Allow Bluetooth control</b> is on in its control "
+   +"page and it's within a few metres.","warn");BT.dev=null;}
+  else if(name==="SecurityError"||name==="NotAllowedError"||name==="NetworkError"&&/auth|encrypt|pair/i.test(e.message))
+   btlog("pairing didn't complete. On the duck's control page press <b>Pair a phone or PC</b>, then connect again "
+    +"within 2 minutes and accept the pairing request.","err");
+  else btlog("couldn't connect: "+esc(e.message||String(e)),"err");
+  try{BT.dev&&BT.dev.gatt.connected&&BT.dev.gatt.disconnect()}catch(_){}
+  BT.cmd=BT.status=null;btUI("off");
+ }
+};
 
 /* ---------- commands ----------
    Values are checked against the duck's limits (python/cloud_commands.py) before sending.

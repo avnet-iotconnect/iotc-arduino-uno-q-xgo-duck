@@ -52,7 +52,7 @@
     "assets/calibrate.html": "aa31a4e559861741cb6500decd22dedc3b82e6d9b2a5efda3d3b7d8d2483b1ff",
     "assets/calibrate.js": "6b7d37b049fe1e12dc73288f6a30f5759d73f95943a149b24b757dcbfcbe804a",
     "assets/imu-calibration-pose.png": "eb0415f86555cab9fb6f70d017b55aff6ad9dc6ec8e81775bac0a20177ff1da5",
-    "assets/index.html": "994801905ad678bbcc680cf784cab928116447508d2c6afbf5303f44f4f5005b",
+    "assets/index.html": "ef9f0264daf6c097b8bc1faad5b55fcbec67d611806378ec6f719d2d119dd60e",
     "assets/remote-control-notice.css": "887295a9125a3365e865756877c7b791b535550b06c7030a69a5388306d9efb3",
     "assets/remote-control-notice.js": "ab58980e8d5c40c91190267ca9acfaac943c0b5d919b412b2ac5fb485ae10ff4",
     "assets/servo.css": "bf0bc647bb12f451c2a57f603a312dbc7e59cd04456713cf518c0d97806d566a",
@@ -65,7 +65,7 @@
     "python/forward_avoidance.py": "585e44926c1d023f048d0b4f8dbf3a883882cdfb3406409c5085207a51feff3c",
     "python/gamepad.py": "defce4fc29d7eb564136797c2ddfcade9169540391591df352406093548f256c",
     "python/heading.py": "322f28038ae4e70fa5b585cef5b9617c50dfc6fa93f68d8550ed0eac59a036cb",
-    "python/main.py": "a60355c2637733d6f0c036c3e7b95398f4c41834b2d3ce05ac951aac2642f3fd",
+    "python/main.py": "f316c4786a22fb419fd693d2f122cf829c9eb16becf19f88185ff036e1d6d656",
     "python/motion_access.py": "a87b0ee18d7941f50c32dbd58b5327cdffd8081a3a7ce6b1f12a78f7895899c5",
     "python/motion_calibration.py": "4dbb8b0cba6958e3594f024eac463c4c49cb571e1a3725301018f86a607f31d0",
     "python/policy.py": "6c576113c2b545b8aba66e02516dbf785ffcc5174bbe42e9cb72c0a6bc9d6251",
@@ -752,5 +752,13 @@
     },
     "guide": "docs/iotconnect.md",
     "integration": "Avnet /IOTCONNECT audio/video. The media service speaks with the offline Piper voice (python/local_tts.py) when no Doubao key is configured, so the cloud `say` command works without a Chinese cloud account. The cloud child reaches the camera and speaker only through the media HTTP API (python/cloud_media.py) and streams video with python/cloud_video.py. Motion, policies, sketch and wire ABI are unchanged."
+  },
+  "bluetooth_control_overlay": {
+    "previous_sha256": {
+      "assets/index.html": "994801905ad678bbcc680cf784cab928116447508d2c6afbf5303f44f4f5005b",
+      "python/main.py": "a60355c2637733d6f0c036c3e7b95398f4c41834b2d3ce05ac951aac2642f3fd"
+    },
+    "guide": "docs/bluetooth.md",
+    "integration": "Local Bluetooth control from a nearby browser (Web Bluetooth). The host hardware service (tools/ai-support/ble_control.py) runs a GATT service with encrypted characteristics and forwards each command to the App's existing cockpit route (/api/cockpit/motion), so ownership, the 0.4 s joystick lease and Stop/Torque off behave exactly as for the control page's joystick. The App (python/bluetooth_control.py) owns the persisted Allow Bluetooth control switch, off by default, and a 2-minute pairing window, and posts both to the host service every second; the service closes when the posts stop. The control page gains a Bluetooth control panel (assets/bluetooth.js). MotionAccess, controller math, policies, sketch and wire ABI are unchanged."
   }
 }
