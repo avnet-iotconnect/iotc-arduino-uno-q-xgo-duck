@@ -556,8 +556,7 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
      <div class="grid2" style="margin-top:12px">
       <button class="go" id="videobtn" title="Starts the duck's camera stream and plays it here">Start video</button>
       <button class="go" data-cmd="snapshot" title="Takes a photo and uploads it to Telemetry Files">Snapshot</button>
-      <button class="gold" data-cmd="light" data-arg="on">Light on</button>
-      <button class="ghost" data-cmd="light" data-arg="off">Light off</button>
+      <button class="gold hidden" id="lightbtn" title="Switches the camera's light. It works while video is running">Light on</button>
      </div>
      <div class="live hidden" id="livebox"><video id="livevid" autoplay playsinline muted></video><p id="livemsg"></p></div>
      <div class="shot" id="shot"><p>No snapshot yet.</p></div>
@@ -711,6 +710,7 @@ async function boot(){
 }
 function selectDevice(i){
  if(S.device!==S.devices[i])stopVideo(true);
+ if(LIGHT){LIGHT.on=false;LIGHT.until=0;setLightUI();}  // var: may run before the light code below
  S.device=S.devices[i];S.commands=S.cmdsByTpl[S.device.templateGuid]||{};S.seen=null;S.pending={};S.tagged=false;S.history=null;S.shotKey=null;
  $("devsel").value=String(i);
  log("viewing <b>"+esc(S.device.uniqueId)+"</b>","ok");
@@ -1117,6 +1117,8 @@ function setVideoUI(state,msg){
  b.textContent=state==="off"?"Start video":"Stop video";
  b.classList.toggle("go",state==="off");b.classList.toggle("red",state!=="off");
  if(state==="off")$("livevid").srcObject=null;
+ // The camera powers its light only while it streams, so the switch shows only with live video.
+ $("lightbtn").classList.toggle("hidden",state!=="live");
 }
 function closePeer(){
  clearTimeout(LIVE.timer);LIVE.timer=null;
@@ -1194,6 +1196,26 @@ function stopVideo(tellDuck){
   .catch(e=>{console.warn("video stop",e);log("live video: couldn't stop the stream: "+esc(e.message),"err")});
 }
 $("videobtn").onclick=()=>{if($("videobtn").textContent==="Start video")startVideo();else stopVideo(true)};
+// One toggle for the camera light. The duck reports the light in telemetry; right after a press, trust the press
+// until telemetry has had time to catch up.
+var LIGHT={on:false,until:0,busy:false};
+function setLightUI(){
+ const b=$("lightbtn");
+ b.textContent=LIGHT.on?"Light off":"Light on";
+ b.classList.toggle("gold",!LIGHT.on);b.classList.toggle("ghost",LIGHT.on);
+}
+function lightFromTelemetry(on){
+ if(on==null||LIGHT.busy||Date.now()<LIGHT.until)return;
+ LIGHT.on=!!on;setLightUI();
+}
+$("lightbtn").onclick=async()=>{
+ const b=$("lightbtn");if(LIGHT.busy)return;
+ const want=!LIGHT.on;
+ LIGHT.busy=true;b.disabled=true;b.textContent=want?"Turning on…":"Turning off…";
+ try{await send("light",want?"on":"off");LIGHT.on=want;LIGHT.until=Date.now()+15000;}
+ catch(e){log(esc(e.message),"err");}
+ finally{LIGHT.busy=false;b.disabled=false;setLightUI();}
+};
 window.addEventListener("pagehide",()=>stopVideo(true));
 function newCmdId(){
  const a=new Uint8Array(10);crypto.getRandomValues(a);
@@ -1347,6 +1369,7 @@ function renderAV(v){
   setText("t-camera","n/a");setText("t-fps","update the duck for A/V");
  }else{
   setText("t-camera",!v.camera_ok?"not found":v.camera_on?"on":"idle");
+  lightFromTelemetry(v.camera_light);
   setText("t-fps",v.camera_on&&v.camera_fps?Number(v.camera_fps).toFixed(1)+" fps":
    v.camera_light!=null?"light "+(v.camera_light?"on":"off"):"\u00a0");
  }
