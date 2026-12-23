@@ -247,7 +247,7 @@ class PortalModeTest(unittest.TestCase):
             status, out = call(event('POST', '/api/dash/device/add', body, make_token('E-ANN')))
         self.assertEqual(status, 200)
         self.assertIn(('create_device', 'duck-bea', 'Bea duck', TEMPLATE, 'E-ANN', CERT,
-                       {'videoStreamResource': '2'}), self.iotc.calls)
+                       {'videoStreamResource': 2, 'videoStreamType': 2}), self.iotc.calls)
         self.assertEqual(out['config'], {'ver': '2.1', 'pf': 'aws', 'cpid': 'CPID1', 'env': 'poc',
                                          'uid': 'duck-bea', 'did': 'duck-bea', 'at': 7,
                                          'disc': 'https://awsdiscovery.iotconnect.io'})
@@ -311,6 +311,19 @@ class PortalModeTest(unittest.TestCase):
                                      token=make_token('E-ANN')))
         self.assertEqual(status, 409)
         self.assertIn('WebRTC', out['error'])
+
+
+    def test_video_on_a_duck_created_without_video(self):
+        self.iotc.devices_by_uid['duck-ann']['supportStream'] = False
+        with patch('builtins.print'):
+            status, out = call(event('POST', '/api/dash/video', {'uniqueId': 'duck-ann', 'action': 'start'},
+                                     token=make_token('E-ANN')))
+            self.assertEqual(status, 409)
+            self.assertIn('without live video', out['error'])
+            # Stopping is still allowed, so a stream started from the console can be ended.
+            self.assertEqual(call(event('POST', '/api/dash/video', {'uniqueId': 'duck-ann', 'action': 'stop'},
+                                        token=make_token('E-ANN')))[0], 200)
+        self.assertNotIn(('start_video', 'duck-ann'), self.iotc.calls)
 
 
 class StartVideoTest(unittest.TestCase):

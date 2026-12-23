@@ -2,7 +2,7 @@
 
 XGO-Duck connects to [Avnet /IOTCONNECT](https://www.iotconnect.io/) with the
 [/IOTCONNECT Python Lite SDK](https://github.com/avnet-iotconnect/iotc-python-lite-sdk).
-It takes motion commands from the [XGO-Duck /IOTCONNECT Interface](https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/)
+It takes motion commands from the [XGO-Duck /IOTCONNECT Solution](https://duck.app.iotconnect.io/)
 (or the /IOTCONNECT console) and publishes its status every 5 seconds. With the A/V kit, it also uploads camera
 snapshots, speaks typed text, plays duck calls and streams live video.
 
@@ -38,19 +38,19 @@ it lets go.
 
 ## 2. Create Your Account
 
-Open the [XGO-Duck /IOTCONNECT Interface](https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/) and click
+Open the [XGO-Duck /IOTCONNECT Solution](https://duck.app.iotconnect.io/) and click
 **Sign up**. Enter your name, work email, company and a password, and complete the CAPTCHA check.
 
-The Interface creates your own private space (an entity) in Avnet's /IOTCONNECT account, and a user for you in it.
+The Solution creates your own private space (an entity) in Avnet's /IOTCONNECT account, and a user for you in it.
 You're signed in straight away. Only you can see and drive the ducks you add.
 
 ## 3. Add Your Duck
 
 Duck authenticates with its own certificate. The key is created on the board and never leaves it.
 
-1. In the Interface, click **Add a duck**.
+1. In the Solution, click **Add a duck**.
 2. Choose a Unique ID for the duck: 3–40 letters, numbers and hyphens. It must be unique across every user of the
-   Interface, so include your name, for example `duck-ann-1`.
+   Solution, so include your name, for example `duck-ann-1`.
 3. Connect to the board with `ssh arduino@<board-ip>`, and run, with your Unique ID:
 
    ```sh
@@ -62,13 +62,13 @@ Duck authenticates with its own certificate. The key is created on the board and
 4. Paste the Unique ID and the whole certificate, including the `BEGIN` and `END` lines, into the form. Optionally give
    the duck a name. Click **Add duck**.
 
-The Interface creates the device from the `xgoduck` template, with live video turned on, and shows the command that
+The Solution creates the device from the `xgoduck` template, with live video turned on, and shows the command that
 installs its configuration. Each account can have up to 3 ducks. To see the command again later, click
-**Install command** next to the duck under **My ducks**.
+**Configuration** next to the duck under **My ducks**.
 
 ## 4. Install the Device Configuration
 
-In the Interface, click **Copy command**, paste it into the SSH window on the board and press **Enter**.
+In the Solution, click **Copy command**, paste it into the SSH window on the board and press **Enter**.
 The command looks like this, with your duck's `iotcDeviceConfig.json` built into it:
 
 ```sh
@@ -98,7 +98,7 @@ The installer keeps the certificate and configuration when you update.
 
 ## 5. Drive Duck From the Dashboard
 
-In the Interface, click **Open the dashboard** (or **My ducks**, then **Open dashboard** next to the duck).
+In the Solution, click **Open the dashboard** (or **My ducks**, then **Open dashboard** next to the duck).
 
 | Panel | Contents |
 |---|---|
@@ -138,7 +138,7 @@ You can also start the stream from the duck's device page in the /IOTCONNECT con
 Duck sends the camera at 640×480 and 10 frames per second over WebRTC (Amazon Kinesis Video Streams), and stops when
 /IOTCONNECT stops the stream. Stopping it stops it for every viewer. The `video` telemetry field shows `waiting`, `live <viewers>` or the error.
 Video encoding runs at a lower priority than motion, so walking and balance are unaffected.
-The device must have been created with WebRTC as its stream resource. The Interface always does this.
+The device must have been created with WebRTC as its stream resource. The Solution always does this.
 
 The camera page on `http://<board-ip>:9527/` keeps working while the cloud uses the camera.
 
@@ -237,6 +237,7 @@ The camera and speaker fields are left out if the board's media service isn't an
 | `failed: no USB camera found` / `no USB speaker found` | Check the A/V kit's USB cable and hub, then restart Duck. The board picks USB Host mode at power-on only when it detects a camera or audio device |
 | `failed: file upload unavailable` | If the device was just created, wait a minute and try again: /IOTCONNECT sets up file storage shortly after creating a device, and Duck reconnects to pick it up. Otherwise the device was created from a template without File Support. See [Upgrading a Duck Set Up With 1.0.0](#upgrading-a-duck-set-up-with-100) |
 | Video doesn't start on a newly created device | /IOTCONNECT sets up the video channel shortly after creating a device. Duck checks for it each minute for 15 minutes after connecting, and reconnects as soon as you press **Start video**. If no picture appears within a minute, press **Stop video**, then **Start video** again |
+| **This duck was created without live video** | Early versions of the Solution created ducks without a video channel, and /IOTCONNECT can't add one later. In **My ducks**, remove the duck and add it again under a **new** Unique ID (the old ID's video channel can be left behind), with a new certificate from `iotconnect.sh cert <new id>`, then run the new install command |
 | **live video: the duck didn't answer** | Check that Duck is online and the **Camera** tile shows its camera, then try again. On some company networks WebRTC is blocked; try another network |
 | `video` shows `error: ... no signaling channel` | The device was created without WebRTC as its stream resource. See [Upgrading a Duck Set Up With 1.0.0](#upgrading-a-duck-set-up-with-100) |
 | `failed: busy: the previous camera or speaker command is still running` | Wait a few seconds for it to finish. A snapshot waits up to 6 seconds for the camera, then uploads |
@@ -244,7 +245,7 @@ The camera and speaker fields are left out if the board's media service isn't an
 
 ## Using Your Own /IOTCONNECT Account
 
-The Interface uses Avnet's /IOTCONNECT account. To connect Duck to an /IOTCONNECT account of your own instead, set up
+The Solution uses Avnet's /IOTCONNECT account. To connect Duck to an /IOTCONNECT account of your own instead, set up
 the device in the /IOTCONNECT console, then drive it from the console or your own copy of the dashboard.
 
 1. **Get an account.** An /IOTCONNECT account with an **AWS backend** is required. A free trial subscription is

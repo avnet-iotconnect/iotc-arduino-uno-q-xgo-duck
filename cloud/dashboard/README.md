@@ -1,4 +1,4 @@
-# XGO-Duck /IOTCONNECT Interface
+# XGO-Duck /IOTCONNECT Solution
 
 <img src="../../docs/images/iotconnect-dashboard.png" width="700"/>
 
@@ -8,7 +8,7 @@ every command.
 
 It has the same architecture as the
 [iotc-arduino-ventuno-q-rover](https://github.com/avnet-iotconnect/iotc-arduino-ventuno-q-rover) dashboard.
-The page is published with GitHub Pages at [https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/](https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/).
+The page is published with GitHub Pages at [https://duck.app.iotconnect.io/](https://duck.app.iotconnect.io/).
 An AWS Lambda behind an HTTP API passes its /IOTCONNECT REST calls through.
 
 The backend runs in one of two modes:
@@ -108,7 +108,7 @@ session with other sites.
 | `TEMPLATE_CODE` | `xgoduck` | Template code the device picker is limited to. Empty lists every device |
 | `AWS_REGION` | `us-east-1` | Region for the Lambda and API |
 | `FUNCTION_NAME` / `ROLE_NAME` / `API_NAME` | `xgoduck-dashboard-api` / `-lambda` / `xgoduck-dashboard` | Resource names |
-| `PAGE_URL` | `https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/` | Where the API's own address redirects |
+| `PAGE_URL` | `https://duck.app.iotconnect.io/` | Where the API's own address redirects |
 
 `aws-deploy-policy.json` is the IAM policy the deploying user needs. It is not the Lambda's execution role.
 
@@ -164,7 +164,7 @@ Guardrails:
 ### CAPTCHA Setup
 
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/) (a free account is enough), open **Turnstile**, choose
-   **Add widget**, add the page's hostname (`avnet-iotconnect.github.io`, plus any custom domain), and choose
+   **Add widget**, add the page's hostname (`duck.app.iotconnect.io`, plus `avnet-iotconnect.github.io`), and choose
    **Managed** mode.
 2. Add the secret key to the portal secret as `turnstile_secret`, without printing the secret:
    ```sh

@@ -52,7 +52,7 @@ AWS_REGION="${AWS_REGION:-us-east-1}"
 FUNCTION_NAME="${FUNCTION_NAME:-xgoduck-dashboard-api}"
 ROLE_NAME="${ROLE_NAME:-xgoduck-dashboard-lambda}"
 API_NAME="${API_NAME:-xgoduck-dashboard}"
-PAGE_URL="${PAGE_URL:-https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/}"
+PAGE_URL="${PAGE_URL:-https://duck.app.iotconnect.io/}"
 
 command -v aws >/dev/null || { echo "aws CLI not found - install/configure it first" >&2; exit 1; }
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)

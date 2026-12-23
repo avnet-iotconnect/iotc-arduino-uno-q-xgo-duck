@@ -721,7 +721,7 @@ class DashboardLambdaTest(unittest.TestCase):
         self.assertIn('X-Iotc-Solution-Key', preflight['headers']['Access-Control-Allow-Headers'])
         page = self.lf.lambda_handler(event('GET', '/'), None)
         self.assertEqual(page['statusCode'], 302)
-        self.assertEqual(page['headers']['Location'], 'https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/')
+        self.assertEqual(page['headers']['Location'], 'https://duck.app.iotconnect.io/')
         self.assertEqual(self.lf.TEMPLATE_CODE, 'xgoduck')
 
     def test_command_gets_a_delivery_tag_stamped_by_the_backend(self):

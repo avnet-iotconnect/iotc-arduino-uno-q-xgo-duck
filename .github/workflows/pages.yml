@@ -1,6 +1,6 @@
 # Publishes the dashboard (cloud/dashboard/dashboard.html), and the duck photos its product page
 # shows in portal mode, to GitHub Pages:
-#   https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/
+#   https://duck.app.iotconnect.io/
 # The page calls the backend API at its API_BASE constant. The backend is deployed separately
 # (cloud/dashboard/deploy.sh).
 #

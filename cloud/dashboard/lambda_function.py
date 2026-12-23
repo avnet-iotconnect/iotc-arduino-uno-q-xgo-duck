@@ -60,7 +60,7 @@ import portal
 # Only devices on this template are listed. Set it to "" to list every device.
 TEMPLATE_CODE = os.environ.get("TEMPLATE_CODE", "xgoduck")
 # Where GET / sends browsers: the page, published from cloud/dashboard/ by .github/workflows/pages.yml.
-PAGE_URL = os.environ.get("PAGE_URL", "https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/")
+PAGE_URL = os.environ.get("PAGE_URL", "https://duck.app.iotconnect.io/")
 
 # discover() returns the same URLs for as long as a (solution key, env, pf)
 # is valid, so it's cached per warm Lambda instance instead of being repeated
@@ -210,7 +210,11 @@ def video(c, token, b, src="?"):
         raise portal.PortalError(400, "uniqueId and action (start or stop) are required")
     if portal.enabled():
         # The stream calls run with the admin login, so first check the duck is this person's.
-        portal.owned_device(c, token, duid)
+        detail = portal.owned_device(c, token, duid)
+        if action == "start" and detail.get("supportStream") is False:
+            # Otherwise /IOTCONNECT still hands out a channel and the viewer waits for a duck that never answers.
+            raise portal.PortalError(409, "This duck was created without live video. Remove it and add it "
+                                          "again under a new Unique ID to turn live video on.")
         api = portal.admin()
     else:
         api = c

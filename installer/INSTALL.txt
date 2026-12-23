@@ -5,8 +5,8 @@ XGO-Duck with /IOTCONNECT, for the Arduino UNO Q
    It installs everything, starts XGO-Duck and turns on autostart. It doesn't download anything or reflash the OS.
    If an XGO-Duck App is already installed, its calibration, settings and /IOTCONNECT certificate are kept,
    and the old App stays in place.
-3. Connect to /IOTCONNECT: open the XGO-Duck /IOTCONNECT Interface,
-   https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/
+3. Connect to /IOTCONNECT: open the XGO-Duck /IOTCONNECT Solution,
+   https://duck.app.iotconnect.io/
    Sign up, click Add a duck, and follow the steps. They run this folder's iotconnect.sh, which the installer
    links as ~/xgoduck-iotconnect, so keep this folder.
    To use your own /IOTCONNECT account instead, import xgoduck-template.json as a device template and see

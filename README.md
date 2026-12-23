@@ -25,10 +25,10 @@ XGO-Duck's core robotics hardware and software are designed by **[Luwu Dynamics]
 in the [xgoduck_hardware](https://github.com/LuwuDynamics/xgoduck_hardware/tree/master) and
 [xgoduck_runtime_arduino](https://github.com/LuwuDynamics/xgoduck_runtime_arduino) repositories.
 This demo builds on their work and adds [Avnet /IOTCONNECT](https://www.iotconnect.io/) telemetry, cloud commands and
-the /IOTCONNECT Interface, a website to onboard and drive ducks.
+the /IOTCONNECT Solution, a website to onboard and drive ducks.
 
 Luwu Dynamics' software also has its own local controls, including a Bluetooth gamepad and a phone app with voice chat.
-This demo is driven from the /IOTCONNECT Interface and doesn't cover them. For those, see the
+This demo is driven from the /IOTCONNECT Solution and doesn't cover them. For those, see the
 [xgoduck_runtime_arduino](https://github.com/LuwuDynamics/xgoduck_runtime_arduino) repository.
 
 The robot kit is sold by Luwu Dynamics: **[buy the XGO-Duck electronics kit with audio/video](https://shop.xgorobot.com/products/xgo-duck-biped-robot-electronics-kit-with-audio-video-arduino-uno-q-not-included#xgo-duck-template--28091914223867__xgo_duck_editable_H3YmfW-build)**.
@@ -67,12 +67,12 @@ Linux can be busy with the cloud or web pages without holding up the microcontro
 | Full Linux | The motion and /IOTCONNECT software run as separate processes, so a cloud crash doesn't take down motion |
 | Arduino App Lab | The Python code, the sketch and the web pages install and start as one App |
 
-Duck is controlled from the /IOTCONNECT Interface in your browser. It does not need a display.
+Duck is controlled from the /IOTCONNECT Solution in your browser. It does not need a display.
 
 Prepare an Arduino UNO Q running official Debian 13, a carrier board, a USB data cable, a battery and servos. A VL53L5CX ToF sensor on the onboard Qwiic port is optional. The A/V kit's USB microphone, speaker and camera are optional; without them, the camera and speaker commands report that the device is missing.
 
 Steps 1–5 follow the official developer guide, with this repository’s installer. Step 6 hands off to the
-[XGO-Duck /IOTCONNECT Interface](https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/), where you create
+[XGO-Duck /IOTCONNECT Solution](https://duck.app.iotconnect.io/), where you create
 an account, onboard your duck and drive it.
 
 ## Repository Layout
@@ -80,7 +80,7 @@ an account, onboard your duck and drive it.
 | Path | Contents |
 | --- | --- |
 | `app.yaml`, [python/](python/), [sketch/](sketch/), [assets/](assets/) | The XGO-Duck AI App: Linux motion and voice processes, STM32 sketch and web pages |
-| [cloud/](cloud/README.md) | /IOTCONNECT device template, provisioning scripts and the /IOTCONNECT Interface |
+| [cloud/](cloud/README.md) | /IOTCONNECT device template, provisioning scripts and the /IOTCONNECT Solution |
 | [installer/](installer/) | Builds the install ZIP |
 | [tools/](tools/), [tests/](tests/), [docs/](docs/) | Setup tools, tests and reference documents |
 
@@ -160,14 +160,14 @@ this step is done. Support Duck before opening **Calibration**. Wait for the pag
 ## 6. Connect to /IOTCONNECT
 
 Duck is now built, calibrated and running. The last step moves from this guide to the **XGO-Duck /IOTCONNECT
-Interface**, a website where you create a free account, onboard your duck to [Avnet /IOTCONNECT](https://www.iotconnect.io/)
+Solution**, a website where you create a free account, onboard your duck to [Avnet /IOTCONNECT](https://www.iotconnect.io/)
 and drive it from anywhere.
 
 <p align="center">
-  <a href="https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/"><img src="https://img.shields.io/badge/Open_the_XGO--Duck_%2FIOTCONNECT_Interface-35b56f?style=for-the-badge" alt="Open the XGO-Duck /IOTCONNECT Interface"></a>
+  <a href="https://duck.app.iotconnect.io/"><img src="https://img.shields.io/badge/%E2%96%B6%20Click%20here-Open%20the%20XGO--Duck%20%2FIOTCONNECT%20Solution-35b56f?style=for-the-badge&labelColor=0d0d0d" height="56" alt="Click here to open the XGO-Duck /IOTCONNECT Solution"></a>
 </p>
 
-The Interface walks you through these steps and shows the exact commands. Keep an SSH session to the board open
+The Solution walks you through these steps and shows the exact commands. Keep an SSH session to the board open
 (`ssh arduino@<board-ip>`), because steps 2 and 3 run a command on Duck.
 
 1. **Create your account.** Click **Sign up**. You get your own private space in /IOTCONNECT for your ducks.
@@ -180,7 +180,7 @@ The Interface walks you through these steps and shows the exact commands. Keep a
 
    Duck creates its own key and certificate. The key never leaves the board. Paste the Unique ID and the printed
    certificate, from `-----BEGIN CERTIFICATE-----` to `-----END CERTIFICATE-----`, into the form and click **Add duck**.
-3. **Install the configuration.** The Interface shows one command with your duck's configuration built in. Click
+3. **Install the configuration.** The Solution shows one command with your duck's configuration built in. Click
    **Copy command**, paste it into the SSH window and press **Enter**. Wait for `/IOTCONNECT connected.`
 4. **Drive Duck.** Click **Open the dashboard**. Stand, sit, walk, turn, kick, pick, place and tumble, with live
    battery and tilt readings. With the A/V kit, Duck also takes camera snapshots, speaks what you type, plays duck
@@ -202,6 +202,6 @@ Every command, telemetry field and fix is in the [/IOTCONNECT guide](docs/iotcon
 - [Microduck](https://github.com/pollen-robotics/microduck) by Pollen Robotics, the project XGO-Duck is based on
 - [Arduino UNO Q](https://docs.arduino.cc/hardware/uno-q/) and [Arduino App Lab](https://docs.arduino.cc/software/app-lab/)
 - [/IOTCONNECT Python Lite SDK](https://github.com/avnet-iotconnect/iotc-python-lite-sdk)
-- [XGO-Duck /IOTCONNECT Interface](https://avnet-iotconnect.github.io/iotc-arduino-uno-q-xgo-duck/), to onboard and drive your duck
+- [XGO-Duck /IOTCONNECT Solution](https://duck.app.iotconnect.io/), to onboard and drive your duck
 - [docs/iotconnect.md](docs/iotconnect.md), the /IOTCONNECT setup, commands and telemetry
 - [cloud/README.md](cloud/README.md), developer notes for the /IOTCONNECT integration

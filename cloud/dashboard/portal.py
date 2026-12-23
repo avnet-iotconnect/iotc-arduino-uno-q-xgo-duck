@@ -42,9 +42,10 @@ TURNSTILE_SITE_KEY = os.environ.get("TURNSTILE_SITE_KEY", "")
 TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 MAX_SIGNUPS = int(os.environ.get("MAX_SIGNUPS", "500"))       # cap on entities under PORTAL_PARENT
 MAX_DEVICES = int(os.environ.get("MAX_DEVICES_PER_USER", "3"))
-# Extra POST /Device fields. Ducks stream live video over WebRTC, which the
-# console sets as "Stream Resource" when a device is created and can't change later.
-DEVICE_EXTRA = json.loads(os.environ.get("DEVICE_EXTRA", '{"videoStreamResource": "2"}'))
+# Extra POST /Device fields. Ducks stream live video over WebRTC (2), the console's "Stream Resource".
+# Both fields must be integers: /IOTCONNECT silently ignores the string "2" and creates the device without
+# video (supportStream false), which is how the first portal ducks were made.
+DEVICE_EXTRA = json.loads(os.environ.get("DEVICE_EXTRA", '{"videoStreamResource": 2, "videoStreamType": 2}'))
 DISCOVERY_HOST = {"aws": "https://awsdiscovery.iotconnect.io", "az": "https://discovery.iotconnect.io"}
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")

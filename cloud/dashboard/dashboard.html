@@ -3,8 +3,8 @@
 <title>XGO-Duck · Avnet /IOTCONNECT</title>
 <style>
 /* Same palette and theming as the rover and lvmcb dashboards, with Avnet green as the
-   accent: --accent is for links, highlights, focus and charts; --series-1 (blue) is
-   for buttons only. Dark is the default, light is a manual opt-in via the toggle,
+   accent: --accent is for links, highlights, focus and charts. Buttons: green with black text
+   (.go) for actions, blue (--series-1) for the rest, gold (.gold) for the camera light. Dark is the default, light is a manual opt-in via the toggle,
    remembered in localStorage. */
 :root{
  --surface-1:#1a1a19;--page:#0d0d0d;--text-primary:#fff;--text-secondary:#c3c2b7;--text-muted:#898781;
@@ -40,6 +40,8 @@ button:hover:not(:disabled){filter:brightness(1.1)}
 button:disabled{opacity:.5;cursor:not-allowed}
 button.ghost{background:transparent;border:1px solid var(--border);color:var(--text-primary)}
 button.red{background:var(--critical)}
+button.go{background:#35b56f;color:#0d0d0d}
+button.gold{background:#f2c230;color:#0d0d0d}
 button.red.ghost{background:transparent;color:var(--critical);border:1px solid var(--critical)}
 textarea{background:var(--page);color:var(--text-primary);border:1px solid var(--border);border-radius:8px;
       padding:9px 11px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min-height:120px;resize:vertical}
@@ -54,6 +56,28 @@ label{display:block;font-size:.78rem;color:var(--text-secondary);margin:9px 0 4p
 .shell{display:grid;gap:14px}.shell>*{min-width:0}
 @media(min-width:1020px){.shell{grid-template-columns:1fr 300px;align-items:start}
  .rail{position:sticky;top:14px;max-height:calc(100vh - 28px);display:flex;flex-direction:column}}
+/* Narrow screens (phones, small tablets): one column, with Activity right under Safety, so the result of a
+   command is in view; the feed is capped and scrolls (newest first). */
+@media(max-width:1019px){
+ .shell>.main{display:contents}
+ .shell>.main>*{order:3;margin:0!important}
+ .shell>.main>.card:nth-child(-n+2){order:1}
+ .rail{order:2}
+ .rail>.card{height:210px;margin:0}.rail .log{min-height:0}
+}
+/* Phones: the header fits on two lines: brand, theme and sign-out, then the duck picker and My ducks. */
+@media(max-width:600px){
+ header{gap:8px}
+ header .brand .prod{display:none}
+ header button{padding:6px 10px;font-size:.8rem}
+ header .brand{order:1;flex:1}
+ header .themebtn,header .signout{order:2}
+ header .spacer{display:none}
+ header select,header .pill,header #myducks{order:3}
+ header select{max-width:55vw}
+ header #myducks{margin-left:auto}
+ header #whoami{order:4;flex-basis:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
 .two{display:grid;gap:14px}@media(min-width:760px){.two{grid-template-columns:1fr 1fr}}.two>.card{margin-bottom:0}
 .two+.card,.two+.two{margin-top:14px}
 /* ---- status tiles ---- */
@@ -66,6 +90,7 @@ label{display:block;font-size:.78rem;color:var(--text-secondary);margin:9px 0 4p
 .notice::before{content:"\26A0  ";color:var(--warning)}
 /* ---- controls ---- */
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1 1 120px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .estop{display:grid;grid-template-columns:1fr 1fr;gap:8px}.estop button{padding:14px 10px;font-size:1.05rem}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:420px}
 .pad button{padding:14px 4px}.pad .arrow{display:block;font-size:1.35rem;line-height:1.1}
@@ -133,6 +158,8 @@ a{color:var(--accent)}
 pre.cmd{background:var(--page);border:1px solid var(--border);border-radius:8px;padding:9px 11px;
  font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:6px 0}
 #install-cmd{max-height:7.5em}
+.copyrow{display:flex;gap:8px;align-items:flex-start}.copyrow pre.cmd{flex:1;min-width:0}
+.copyrow button{margin:6px 0;padding:8px 12px;font-size:.84rem;white-space:nowrap}
 ol.howto{padding-left:20px;margin:6px 0 0}ol.howto li{margin:0 0 10px;color:var(--text-secondary);font-size:.9rem}
 footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:center}
 </style></head><body><div class="wrap">
@@ -140,9 +167,6 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
 <div id="landing" class="hidden">
  <div class="nav">
   <div class="brand">Avnet<span class="slash">/</span><span>IOTCONNECT</span><span class="prod">&nbsp;&middot; XGO-Duck</span></div>
-  <span class="spacer"></span>
-  <button class="ghost" data-go="login">Log in</button>
-  <button data-go="signup">Sign up</button>
  </div>
  <div class="hero">
   <div>
@@ -150,8 +174,8 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
    <p class="lead">XGO-Duck is a two-legged robot that balances and walks with on-board neural networks, all on one
     Arduino UNO Q. Connect it to Avnet /IOTCONNECT and drive it, watch its camera and hear it talk from your browser.</p>
    <div class="cta">
-    <button data-go="signup">Create a free account</button>
-    <button class="ghost" data-go="login">Log in</button>
+    <button class="go" data-go="signup">Create a free account</button>
+    <button class="go" data-go="login">Log in</button>
    </div>
   </div>
   <img src="images/xgo-duck-somersault.webp" alt="XGO-Duck performing a somersault in a looping animation">
@@ -252,8 +276,8 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
   <p class="dim" style="margin:6px auto 0;max-width:520px">Add your duck to drive it from anywhere through /IOTCONNECT,
    or control a duck near you over Bluetooth.</p>
   <div class="cta">
-   <button class="addduck">Add a duck</button>
-   <button class="ghost bluetooth">Connect via Bluetooth</button>
+   <button class="go addduck">Add a duck</button>
+   <button class="bluetooth">Connect locally via Bluetooth</button>
   </div>
  </div>
 
@@ -261,8 +285,8 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
   <h2>My ducks</h2>
   <div id="devrows"></div>
   <div class="row" style="margin-top:12px">
-   <button class="addduck ghost">Add a duck</button>
-   <button class="ghost bluetooth">Connect via Bluetooth</button>
+   <button class="go addduck">Add a duck</button>
+   <button class="bluetooth">Connect locally via Bluetooth</button>
   </div>
  </div>
 
@@ -278,18 +302,20 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
    <li>Install the XGO-Duck App on the duck, following the
     <a href="https://github.com/avnet-iotconnect/iotc-arduino-uno-q-xgo-duck#readme" target="_blank" rel="noopener">build guide</a>.</li>
    <li>Pick a Unique ID for the duck: letters, numbers and hyphens. It must be unique across every user, so include
-    your name, for example <code>duck-ann-1</code>.</li>
-   <li>Connect to the duck with <code>ssh arduino@&lt;duck-ip&gt;</code> and run, with your Unique ID:
-    <pre class="cmd">bash ~/xgoduck-iotconnect/iotconnect.sh cert <span id="cert-uid">MYUNIQUEID</span></pre>
+    your name, for example <code>duck-ann-1</code>.
+    <label for="add-uid">Unique ID</label><input id="add-uid" autocomplete="off" placeholder="duck-ann-1">
+    <label for="add-name">Name (optional)</label><input id="add-name" autocomplete="off" placeholder="Ann's duck"></li>
+   <li>Connect to the duck with <code>ssh arduino@&lt;duck-ip&gt;</code> and run this command, which includes your
+    Unique ID:
+    <div class="copyrow"><pre class="cmd" id="cert-cmd">bash ~/xgoduck-iotconnect/iotconnect.sh cert <span id="cert-uid">MYUNIQUEID</span></pre>
+     <button class="copybtn" data-copy="cert-cmd">Copy</button></div>
    </li>
-   <li>Paste the Unique ID and the certificate it printed below.</li>
+   <li>Paste the certificate it printed below.</li>
   </ol>
-  <label for="add-uid">Unique ID</label><input id="add-uid" autocomplete="off" placeholder="duck-ann-1">
-  <label for="add-name">Name (optional)</label><input id="add-name" autocomplete="off" placeholder="Ann's duck">
   <label for="add-cert">Certificate</label>
   <textarea id="add-cert" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----"></textarea>
   <div class="row" style="margin-top:12px">
-   <button id="addbtn">Add duck</button>
+   <button class="go" id="addbtn">Add duck</button>
    <button class="ghost" id="addcancel">Cancel</button>
   </div>
   <div id="addstatus" style="margin-top:10px;font-size:.85rem"></div>
@@ -302,7 +328,7 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
   <ol class="howto">
    <li>Copy the command:
     <pre class="cmd" id="install-cmd"></pre>
-    <button id="copycmd">Copy command</button></li>
+    <button class="copybtn" id="copycmd" data-copy="install-cmd">Copy command</button></li>
    <li>Paste it into the SSH window on the duck and press <b>Enter</b>.</li>
    <li>The script checks that the configuration matches the duck's certificate, waits for the duck to connect and
     prints <code>/IOTCONNECT connected.</code></li>
@@ -356,7 +382,7 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
  </header>
 
  <div class="shell">
-  <div>
+  <div class="main">
    <div class="card">
     <h2>Status</h2>
     <p class="sub" id="statustime">Waiting for telemetry&hellip;</p>
@@ -376,7 +402,8 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
      <button class="red" data-cmd="stop" title="Stops travel and cancels every queued move. Keeps Duck balancing.">Stop</button>
      <button class="red" data-cmd="torque-off" title="Releases every servo. Duck may fall over.">Torque off</button>
     </div>
-    <p class="hint">Stop and torque-off always reach the duck, even when cloud motion is turned off on its control page.</p>
+    <p class="hint">Stop and Torque off always reach the duck, even when <b>Allow cloud motion</b> is turned off in the
+     <b>Cloud control</b> panel of the duck's own control page, <code>http://&lt;duck-ip&gt;:9527/</code>.</p>
    </div>
 
    <div class="two">
@@ -388,14 +415,14 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
       <label>Seconds<input id="seconds" type="number" min="0.1" max="10" step="0.1" value="2"></label>
      </div>
      <div class="pad">
-      <button data-travel="turn-left"><span class="arrow">&#8634;</span>Turn left</button>
-      <button data-travel="forward"><span class="arrow">&#8593;</span>Forward</button>
-      <button data-travel="turn-right"><span class="arrow">&#8635;</span>Turn right</button>
-      <button data-travel="left"><span class="arrow">&#8592;</span>Left</button>
+      <button class="go" data-travel="turn-left"><span class="arrow">&#8634;</span>Turn left</button>
+      <button class="go" data-travel="forward"><span class="arrow">&#8593;</span>Forward</button>
+      <button class="go" data-travel="turn-right"><span class="arrow">&#8635;</span>Turn right</button>
+      <button class="go" data-travel="left"><span class="arrow">&#8592;</span>Left</button>
       <button class="red" data-cmd="stop">Stop</button>
-      <button data-travel="right"><span class="arrow">&#8594;</span>Right</button>
+      <button class="go" data-travel="right"><span class="arrow">&#8594;</span>Right</button>
       <span></span>
-      <button data-travel="backward"><span class="arrow">&#8595;</span>Back</button>
+      <button class="go" data-travel="backward"><span class="arrow">&#8595;</span>Back</button>
       <span></span>
      </div>
      <p class="hint">Full speed: 0.2 m/s forward, 0.18 m/s back, 0.3 m/s sideways, 1 rad/s turning.</p>
@@ -404,17 +431,17 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
      <h2>Posture</h2>
      <p class="sub">Stand balances on the walking policy. Default pose is a static hold with no balance.</p>
      <div class="row">
-      <button data-cmd="stand">Stand</button>
-      <button data-cmd="sit">Sit</button>
-      <button data-cmd="default-pose">Default pose</button>
+      <button class="go" data-cmd="stand">Stand</button>
+      <button class="go" data-cmd="sit">Sit</button>
+      <button class="go" data-cmd="default-pose">Default pose</button>
      </div>
      <h2 style="margin-top:16px">Tricks</h2>
      <div class="row">
-      <button data-cmd="pick" title="Bends down and grabs with the beak">Pick</button>
-      <button data-cmd="place" title="Bends down and gently opens the beak to set the object down">Place</button>
-      <button data-cmd="tumble" title="Rolls over once">Tumble</button>
-      <button data-cmd="kick" data-arg="left">Kick left</button>
-      <button data-cmd="kick" data-arg="right">Kick right</button>
+      <button class="go" data-cmd="pick" title="Bends down and grabs with the beak">Pick</button>
+      <button class="go" data-cmd="place" title="Bends down and gently opens the beak to set the object down">Place</button>
+      <button class="go" data-cmd="tumble" title="Rolls over once">Tumble</button>
+      <button class="go" data-cmd="kick" data-arg="left">Kick left</button>
+      <button class="go" data-cmd="kick" data-arg="right">Kick right</button>
      </div>
     </div>
    </div>
@@ -427,10 +454,10 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
       <div class="tile"><small>Camera</small><b id="t-camera">&mdash;</b><span id="t-fps">&nbsp;</span></div>
       <div class="tile"><small>Live video</small><b id="t-video">&mdash;</b><span id="t-video-note">&nbsp;</span></div>
      </div>
-     <div class="row" style="margin-top:12px">
-      <button id="videobtn" title="Starts the duck's camera stream and plays it here">Start video</button>
-      <button data-cmd="snapshot" title="Takes a photo and uploads it to Telemetry Files">Snapshot</button>
-      <button class="ghost" data-cmd="light" data-arg="on">Light on</button>
+     <div class="grid2" style="margin-top:12px">
+      <button class="go" id="videobtn" title="Starts the duck's camera stream and plays it here">Start video</button>
+      <button class="go" data-cmd="snapshot" title="Takes a photo and uploads it to Telemetry Files">Snapshot</button>
+      <button class="gold" data-cmd="light" data-arg="on">Light on</button>
       <button class="ghost" data-cmd="light" data-arg="off">Light off</button>
      </div>
      <div class="live hidden" id="livebox"><video id="livevid" autoplay playsinline muted></video><p id="livemsg"></p></div>
@@ -446,7 +473,7 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
       <div class="tile"><small>Volume</small><b id="t-volume">&mdash;</b><span>&nbsp;</span></div>
      </div>
      <label for="saytext">Say (English, up to 200 characters)</label>
-     <div class="say"><input id="saytext" maxlength="200" placeholder="Hello! I'm XGO-Duck."><button id="saybtn">Speak</button></div>
+     <div class="say"><input id="saytext" maxlength="200" placeholder="Hello! I'm XGO-Duck."><button class="go" id="saybtn">Speak</button></div>
      <label for="volume">Volume <span id="volume-value" class="dim"></span></label>
      <div class="say"><input id="volume" type="range" min="0" max="100" step="5" value="70"><button class="ghost" id="volumebtn">Set</button></div>
      <h2 style="margin-top:16px">Sounds</h2>
@@ -703,8 +730,8 @@ function showHome(){
  $("nodevices").classList.toggle("hidden",n>0);
  $("devicelist").classList.toggle("hidden",n===0);
  $("devrows").innerHTML=S.devices.map((d,i)=>'<div class="devrow"><b>'+esc(d.uniqueId)+'</b>'
-  +'<button data-open="'+i+'">Open dashboard</button>'
-  +(manage?'<button class="ghost" data-config="'+i+'">Install command</button>'
+  +'<button class="go" data-open="'+i+'">Open dashboard</button>'
+  +(manage?'<button class="go" data-config="'+i+'">Configuration</button>'
    +'<button class="red ghost" data-remove="'+i+'">Remove</button>':'')+'</div>').join("");
  document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{S.wantDevice=S.devices[+b.dataset.open].uniqueId;boot()});
  document.querySelectorAll("[data-config]").forEach(b=>b.onclick=()=>openInstall(S.devices[+b.dataset.config].uniqueId,b));
@@ -747,15 +774,20 @@ async function openInstall(uid,btn){
  catch(e){alert(e.message)}
  finally{btn.disabled=false}
 }
-$("copycmd").onclick=async()=>{
- const b=$("copycmd");
- try{await navigator.clipboard.writeText($("install-cmd").textContent);b.textContent="Copied \u2713";}
- catch(e){
-  // No clipboard access (an old browser, or not HTTPS): select the command for Ctrl+C.
-  const r=document.createRange();r.selectNodeContents($("install-cmd"));
-  const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent="Press Ctrl+C to copy";
- }
-};
+// Every box people copy from has a button: data-copy names the element whose text it copies.
+document.querySelectorAll("[data-copy]").forEach(b=>{
+ b.dataset.label=b.textContent;
+ b.onclick=async()=>{
+  const el=$(b.dataset.copy);
+  try{await navigator.clipboard.writeText(el.textContent);b.textContent="Copied \u2713";}
+  catch(e){
+   // No clipboard access (an old browser, or not HTTPS): select the text for Ctrl+C.
+   const r=document.createRange();r.selectNodeContents(el);
+   const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent="Press Ctrl+C to copy";
+  }
+  setTimeout(()=>{b.textContent=b.dataset.label},3000);
+ };
+});
 $("installfile").onclick=()=>saveFile("iotcDeviceConfig.json",S.installCfg);
 async function removeDuck(uid,btn){
  if(!confirm("Remove "+uid+" from your account? It disconnects from /IOTCONNECT, and adding it back needs a new "
@@ -836,7 +868,7 @@ function setVideoUI(state,msg){
  $("livemsg").textContent=msg||"";
  const b=$("videobtn");
  b.textContent=state==="off"?"Start video":"Stop video";
- b.classList.toggle("ghost",state!=="off");
+ b.classList.toggle("go",state==="off");b.classList.toggle("red",state!=="off");
  if(state==="off")$("livevid").srcObject=null;
 }
 function closePeer(){
@@ -911,7 +943,8 @@ function stopVideo(tellDuck){
  const duid=LIVE.duid;LIVE.duid=null;LIVE.info=null;
  setVideoUI("off");
  if(tellDuck&&duid)api("video",{method:"POST",keepalive:true,body:JSON.stringify({uniqueId:duid,action:"stop"})})
-  .catch(e=>console.warn("video stop",e));
+  .then(()=>log("live video: stopped <b>"+esc(duid)+"</b>","ok"))
+  .catch(e=>{console.warn("video stop",e);log("live video: couldn't stop the stream: "+esc(e.message),"err")});
 }
 $("videobtn").onclick=()=>{if($("videobtn").textContent==="Start video")startVideo();else stopVideo(true)};
 window.addEventListener("pagehide",()=>stopVideo(true));
