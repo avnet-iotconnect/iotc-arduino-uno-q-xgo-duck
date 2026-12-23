@@ -3,19 +3,19 @@
 <title>XGO-Duck · Avnet /IOTCONNECT</title>
 <style>
 /* Same palette and theming as the rover and lvmcb dashboards, with Avnet green as the
-   accent: --accent is for links, highlights, focus and charts. Buttons: green with white text
-   (.go) for actions, blue (--series-1) for the rest, gold (.gold) for the camera light. Dark is the default, light is a manual opt-in via the toggle,
+   accent: --accent is for links, highlights, focus and charts. Buttons are outlines in their
+   text colour (see "button" below). Dark is the default, light is a manual opt-in via the toggle,
    remembered in localStorage. */
 :root{
  --surface-1:#1a1a19;--page:#0d0d0d;--text-primary:#fff;--text-secondary:#c3c2b7;--text-muted:#898781;
  --grid:#2c2c2a;--axis:#383835;--border:rgba(255,255,255,.10);
- --series-1:#3987e5;--accent:#35b56f;--on-accent:#0d0d0d;--good:#0ca30c;--warning:#fab219;--critical:#e66767;
+ --series-1:#3987e5;--accent:#35b56f;--on-accent:#0d0d0d;--btn-go:#35b56f;--btn-gold:#f2c230;--good:#0ca30c;--warning:#fab219;--critical:#e66767;
  color-scheme:dark;
 }
 :root[data-theme="light"]{
  --surface-1:#fcfcfb;--page:#f9f9f7;--text-primary:#0b0b0b;--text-secondary:#52514e;--text-muted:#898781;
  --grid:#e1e0d9;--axis:#c3c2b7;--border:rgba(11,11,11,.10);
- --series-1:#2a78d6;--accent:#16864a;--on-accent:#fff;--good:#0ca30c;--warning:#c98a00;--critical:#d03b3b;
+ --series-1:#2a78d6;--accent:#16864a;--on-accent:#fff;--btn-go:#16864a;--btn-gold:#9a6b00;--good:#0ca30c;--warning:#c98a00;--critical:#d03b3b;
  color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -34,18 +34,16 @@ select{background:var(--surface-1);color:var(--text-primary);border:1px solid va
      background:var(--surface-1);color:var(--text-muted);white-space:nowrap}
 .pill.live{color:var(--good);border-color:var(--good)}
 .pill.dead{color:var(--critical);border-color:var(--critical)}
-button{background:var(--series-1);color:#fff;border:0;border-radius:8px;padding:10px 14px;
+/* Every button is an outline: no fill, and the border takes the text colour (currentColor).
+   Blue by default; .go green, .red red, .gold gold, .ghost the plain text colour. Hover adds a faint fill. */
+button{background:transparent;color:var(--series-1);border:1.5px solid currentColor;border-radius:8px;padding:10px 14px;
       font-family:inherit;font-weight:600;font-size:.9rem;cursor:pointer}
-button:hover:not(:disabled){filter:brightness(1.1)}
+button:hover:not(:disabled){background:color-mix(in srgb,currentColor 14%,transparent)}
 button:disabled{opacity:.5;cursor:not-allowed}
-button.ghost{background:transparent;border:1px solid var(--border);color:var(--text-primary)}
-button.red{background:var(--critical)}
-/* White text with a thin dark outline stays readable on the light green and gold */
-button.go,button.gold{color:#fff;
- text-shadow:-1px -1px 0 #0d0d0d,1px -1px 0 #0d0d0d,-1px 1px 0 #0d0d0d,1px 1px 0 #0d0d0d,0 -1px 0 #0d0d0d,0 1px 0 #0d0d0d,-1px 0 0 #0d0d0d,1px 0 0 #0d0d0d}
-button.go{background:#35b56f}
-button.gold{background:#f2c230}
-button.red.ghost{background:transparent;color:var(--critical);border:1px solid var(--critical)}
+button.ghost{color:var(--text-primary)}
+button.go{color:var(--btn-go)}
+button.gold{color:var(--btn-gold)}
+button.red{color:var(--critical)}
 textarea{background:var(--page);color:var(--text-primary);border:1px solid var(--border);border-radius:8px;
       padding:9px 11px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min-height:120px;resize:vertical}
 input{background:var(--page);color:var(--text-primary);border:1px solid var(--border);
@@ -126,6 +124,7 @@ label{display:block;font-size:.78rem;color:var(--text-secondary);margin:9px 0 4p
 body.portal-mode .byo,body:not(.portal-mode) .portal{display:none!important}
 a{color:var(--accent)}
 .linkbtn{background:none;border:0;padding:0;color:var(--accent);font-weight:600;cursor:pointer;font-size:inherit}
+.linkbtn:hover:not(:disabled){background:none}
 /* ---- landing ---- */
 .nav{display:flex;align-items:center;gap:10px;padding:6px 0 14px}
 .hero{display:grid;gap:26px;align-items:center;padding:26px 0 34px}
