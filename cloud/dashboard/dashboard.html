@@ -40,8 +40,11 @@ button:hover:not(:disabled){filter:brightness(1.1)}
 button:disabled{opacity:.5;cursor:not-allowed}
 button.ghost{background:transparent;border:1px solid var(--border);color:var(--text-primary)}
 button.red{background:var(--critical)}
-button.go{background:#35b56f;color:#fff}
-button.gold{background:#f2c230;color:#0d0d0d}
+/* White text with a thin dark outline stays readable on the light green and gold */
+button.go,button.gold{color:#fff;
+ text-shadow:-1px -1px 0 #0d0d0d,1px -1px 0 #0d0d0d,-1px 1px 0 #0d0d0d,1px 1px 0 #0d0d0d,0 -1px 0 #0d0d0d,0 1px 0 #0d0d0d,-1px 0 0 #0d0d0d,1px 0 0 #0d0d0d}
+button.go{background:#35b56f}
+button.gold{background:#f2c230}
 button.red.ghost{background:transparent;color:var(--critical);border:1px solid var(--critical)}
 textarea{background:var(--page);color:var(--text-primary);border:1px solid var(--border);border-radius:8px;
       padding:9px 11px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min-height:120px;resize:vertical}
