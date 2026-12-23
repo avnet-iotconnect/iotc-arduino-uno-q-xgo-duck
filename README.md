@@ -165,7 +165,7 @@ Solution**, a website where you create a free account, onboard your duck to [Avn
 and drive it from anywhere.
 
 <p align="center">
-  <a href="https://duck.app.iotconnect.io/"><img src="https://img.shields.io/badge/%E2%96%B6%20Click%20here-Open%20the%20XGO--Duck%20%2FIOTCONNECT%20Solution-35b56f?style=for-the-badge&labelColor=0d0d0d" height="56" alt="Click here to open the XGO-Duck /IOTCONNECT Solution"></a>
+  <a href="https://duck.app.iotconnect.io/"><img src="docs/images/open-solution-button.svg" width="820" alt="Click here to open the XGO-Duck /IOTCONNECT Solution"></a>
 </p>
 
 The Solution walks you through these steps and shows the exact commands. Keep an SSH session to the board open

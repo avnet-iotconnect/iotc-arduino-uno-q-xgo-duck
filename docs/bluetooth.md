@@ -35,12 +35,12 @@ within 2 minutes.
 | Control | What it does |
 | --- | --- |
 | **Walk** pad | Press and hold a direction. Duck stops as soon as you let go, or 0.4 s after the Bluetooth link drops. Stand Duck up first |
-| **Speed %** | Scales the pad. Full speed is 0.15 m/s forward and back, 0.3 m/s sideways and 1 rad/s turning, the same as the control page's joystick |
+| **Speed %** | Scales the pad. Full speed is 0.15 m/s forward and back, 0.3 m/s sideways and 1 rad/s turning, the same as the cockpit joystick |
 | **Stop** | Stops travel and keeps Duck balancing |
 | **Torque off** | Releases every servo. Duck may fall over |
 | **Posture**, **Tricks**, **Head** | Stand, Sit, Default pose, Pick, Tumble, kicks, head and beak presets |
 
-Bluetooth control acts like the control page's own joystick: Duck reports its controller as `cockpit` (the dashboard
+Bluetooth control acts like the cockpit joystick (`/mobile.html` on port 80): Duck reports its controller as `cockpit` (the dashboard
 shows *joystick*). A gamepad, calibration or servo setup takes priority, and only one browser can hold a direction at
 a time. **Stop** and **Torque off** always go through.
 

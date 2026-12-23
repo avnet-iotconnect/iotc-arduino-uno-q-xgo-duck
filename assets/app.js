@@ -1,17 +1,5 @@
 const $=id=>document.getElementById(id);
 const {t,setText}=window.DuckPanelLanguage;
-const allowRemote=()=>window.DuckRemoteNotice?.allow()!==false;
-const toggleLabel=enabled=>enabled?t('On','开'):t('Off','关');
-const actionLabels={
-  pick:['Pick','叼东西'],roulade:['Roulade','翻滚'],sit:['Sit','坐下'],stand:['Stand','站起'],
-  left_kick:['Left kick','左脚踢球'],right_kick:['Right kick','右脚踢球']
-};
-const modeLabels={
-  shadow:['inference only','仅推理'],off:['torque off','舵机卸力'],hold:['default pose','默认姿态'],
-  policy:['walk','行走'],calibrate:['calibration','标定'],servo_debug:['servo setup','舵机设置'],
-  sit:['sit','坐姿'],stand:['stand','正在站起'],left_kick:['left kick','左脚踢球'],right_kick:['right kick','右脚踢球']
-};
-const recoveryLabels={walk:['Walking','行走中'],default_pose:['Preparing to get up','准备起身'],getup:['Getting up','正在起身']};
 const serverMessages=new Map([
   ['Request failed.','请求失败。'],
   ['Could not read robot status.','暂时无法读取小鸭状态。'],
@@ -100,180 +88,21 @@ function requestErrorText(error){
   if(error instanceof TypeError||error instanceof SyntaxError)return t('Could not contact Duck. Check the connection and try again.','暂时无法连接小鸭，请检查连接后重试。');
   return localizeMessage(error.message);
 }
-let statusBusy=false, commandBusy=false, commandPending=false, rollerBusy=false;
-let rollerEnabled=false;
-let sitstandPhase='idle', sitstandBusy=false, sitstandReady=false;
-let kickActive=false, kickBusy=false;
+// Settings and diagnostics only: driving, posture and head control live in the /IOTCONNECT Solution
+// (cloud or Bluetooth), so this page sends no motion commands.
+let statusBusy=false;
 let imuCalibrationActive=false, imuCalibrationBusy=false, imuCalibrationError=null, imuReady=false;
 let imuState=null, controlModeAvailable=true;
-let actionPreparing=false;
-let headingBusy=false;
-const motionRanges={
-  walk:{forward:.2,backward:.2,strafe:.3,yaw:1,keyboard:[.2,.15,.5]},
-  roller:{forward:.4,backward:.4,strafe:0,yaw:.45,keyboard:[.4,0,.45]}
-};
-for(let i=0;i<4;i++){
-  $('head-controls').insertAdjacentHTML('beforeend',`<label><span id="head-label-${i}"></span> ${i+1}<input id="head${i}" type="range" min="-1" max="1" value="0" step="0.02"></label>`);
-  setText('head-label-'+i,()=>t('Head','头部'));
-}
-$('head-controls').insertAdjacentHTML('beforeend','<label><span id="mouth-label"></span><input id="mouth" type="range" min="0" max="30" value="0" step="1"></label>');
-setText('mouth-label',()=>t('Mouth','嘴部'));
-document.querySelectorAll('#head-controls input').forEach(input=>{
-  input.addEventListener('input',()=>{if(!allowRemote())input.value='0';});
-});
-document.querySelectorAll('[data-mode="hold"], [data-mode="policy"], #pick, #roulade, #sitstand, #left_kick, #right_kick')
-  .forEach(button=>window.DuckRemoteNotice?.bindButton(button));
-function showPreparation(active){
-  actionPreparing=!!active;
-  if(actionPreparing)for(const id of ['pick','roulade','sitstand','left_kick','right_kick','roller-mode'])$(id).disabled=true;
-}
-async function post(path, body){const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const x=await r.json();if(!r.ok)throw new Error(typeof x.detail==='string'&&x.detail?x.detail:'Request failed.');if(x.preparing)showPreparation(true);return x;}
+async function post(path, body){const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const x=await r.json();if(!r.ok)throw new Error(typeof x.detail==='string'&&x.detail?x.detail:'Request failed.');return x;}
 function showError(e){setText('message',()=>requestErrorText(e));}
-function showHeading(h){
-  if(!h)return;
-  $('heading-hold').checked=h.enabled;setText('heading-state',()=>toggleLabel(h.enabled));
-}
-$('heading-hold').onchange=async()=>{
-  if(headingBusy)return;
-  const enabled=$('heading-hold').checked;
-  headingBusy=true;$('heading-hold').disabled=true;
-  try{showHeading(await post('heading-hold',{enabled}));}
-  catch(e){$('heading-hold').checked=!enabled;showError(e);}
-  finally{headingBusy=false;$('heading-hold').disabled=false;}
-};
 async function setMode(mode){try{await post('mode',{mode});setText('message',()=>t('Mode updated','模式已更新'));}catch(e){showError(e);}}
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
-function showRoller(enabled){
-  const changed=rollerEnabled!==enabled;
-  rollerEnabled=enabled;
-  $('roller-mode').checked=enabled;setText('roller-state',()=>toggleLabel(enabled));
-  $('roller-warning').hidden=!enabled;
-  setText('action-profile',()=>enabled?t('Skating','滑行'):t('Walking / other models','行走 / 其他模型'));
-  const limits=motionRanges[enabled?'roller':'walk'];
-  const strafe=limits.strafe?'±'+limits.strafe:'0';
-  setText('motion-limits',()=>t(`Limits: vx -${limits.backward} to +${limits.forward}, vy ${strafe}, ωz ±${limits.yaw}.`,`速度范围 · vx −${limits.backward} 至 +${limits.forward}，vy ${strafe}，ωz ±${limits.yaw}。`));
-  setText('left-label',()=>enabled?t('Forward / backward','前进 / 后退'):t('Forward / strafe','前后 / 侧移'));
-  if(changed)zero(false);
-}
-$('roller-mode').onchange=async()=>{
-  if(rollerBusy)return;
-  const enabled=$('roller-mode').checked;
-  showRoller(enabled);
-  rollerBusy=true;$('roller-mode').disabled=true;
-  try{const r=await post('roller',{enabled});showRoller(r.enabled);showActionSettings(r);setText('message',()=>r.enabled?t('Skating mode on','滑行模式已开启'):t('Skating mode off','滑行模式已关闭'));}
-  catch(e){showRoller(!enabled);showError(e);}
-  finally{rollerBusy=false;$('roller-mode').disabled=false;}
-};
-$('pick').onclick=async()=>{try{await post('pick',{});setText('message',()=>t(...actionLabels.pick));}catch(e){showError(e);}};
-$('roulade').onclick=async()=>{try{await post('roulade',{});setText('message',()=>t(...actionLabels.roulade));}catch(e){showError(e);}};
-function showKick(state){
-  const active=!!state?.active;
-  if(active!==kickActive)zero(false);
-  kickActive=active;
-  for(const side of ['left','right'])$(side+'_kick').disabled=kickBusy||active||actionPreparing;
-  document.querySelectorAll('#head-controls input').forEach(input=>{
-    input.disabled=active;
-    if(active)input.value=0;
-  });
-  if(active){
-    document.querySelector('[data-mode="policy"]').disabled=true;
-    $('pick').disabled=$('roulade').disabled=$('sitstand').disabled=true;
-    $('roller-mode').disabled=true;
-  }
-}
-for(const side of ['left','right'])$(side+'_kick').onclick=async()=>{
-  if(kickBusy||kickActive||actionPreparing)return;
-  kickBusy=true;
-  for(const foot of ['left','right'])$(foot+'_kick').disabled=true;
-  try{
-    showKick(await post(side+'_kick',{}));
-    setText('message',()=>t(...actionLabels[side+'_kick']));
-  }catch(e){showError(e);}
-  finally{
-    kickBusy=false;
-    for(const foot of ['left','right'])$(foot+'_kick').disabled=kickActive||actionPreparing;
-  }
-};
-function showSitstand(state){
-  const phase=state?.phase||'idle';
-  if(phase!==sitstandPhase)zero(false);
-  sitstandPhase=phase;
-  setText('sitstand',()=>t(...actionLabels[phase==='idle'?'sit':'stand']));
-  $('sitstand').disabled=sitstandBusy||phase==='stand'||!sitstandReady||kickActive||actionPreparing;
-  if(phase!=='idle'){
-    document.querySelector('[data-mode="policy"]').disabled=true;
-    $('pick').disabled=$('roulade').disabled=true;
-    $('roller-mode').disabled=true;
-  }
-}
-$('sitstand').onclick=async()=>{
-  if(sitstandBusy||sitstandPhase==='stand'||!sitstandReady||actionPreparing)return;
-  const action=sitstandPhase==='sit'?'stand':'sit';
-  sitstandBusy=true;showSitstand({phase:sitstandPhase});
-  try{
-    const r=await post('sitstand',{action});showSitstand(r);
-    setText('message',()=>action==='sit'?t('Sitting','正在坐下'):t('Standing up','正在站起'));
-  }catch(e){showError(e);}
-  finally{sitstandBusy=false;showSitstand({phase:sitstandPhase});}
-};
-$('stop').onclick=()=>{zero();setMode('off')};
-const keys=new Set(), sticks={left:{x:0,y:0},right:{x:0,y:0}}, resetSticks=[];
-let motion=[0,0,0], targetMotion=[0,0,0];
-const deadzone=v=>Math.abs(v)<=.15?0:v;
-function updateMotion(){
-  if(kickActive||imuCalibrationActive||imuCalibrationBusy){targetMotion=[0,0,0];return;}
-  const key=(a,b)=>keys.has(a)-keys.has(b);
-  const limits=motionRanges[rollerEnabled?'roller':'walk'];
-  const forward=deadzone(sticks.left.y);
-  targetMotion=[keys.has('w')||keys.has('s')?key('w','s')*limits.keyboard[0]:forward*(forward<0?limits.backward:limits.forward),
-    keys.has('a')||keys.has('d')?key('a','d')*limits.keyboard[1]:deadzone(-sticks.left.x)*limits.strafe,
-    keys.has('q')||keys.has('e')?key('q','e')*limits.keyboard[2]:deadzone(-sticks.right.x)*limits.yaw];
-  targetMotion[0]=Math.max(-limits.backward,Math.min(limits.forward,targetMotion[0]));
-  targetMotion[2]=Math.max(-limits.yaw,Math.min(limits.yaw,targetMotion[2]));
-}
-function showMotion(){
-  ['vx','vy','wz'].forEach((id,i)=>$(id+'Value').textContent=motion[i].toFixed(2));
-}
-async function sendCommand(){
-  if(imuCalibrationActive||imuCalibrationBusy||!controlModeAvailable)return;
-  if(commandBusy){commandPending=true;return;}
-  commandBusy=true;commandPending=false;
-  motion=motion.map((old,i)=>{const value=.75*old+.25*targetMotion[i];return targetMotion[i]===0&&Math.abs(value)<.001?0:value;});
-  showMotion();
-  try{await post('command',{twist:imuCalibrationActive?[0,0,0]:[...motion],head:[0,1,2,3].map(i=>imuCalibrationActive?0:+$('head'+i).value),mouth:imuCalibrationActive?0:+$('mouth').value});}
-  catch(e){showError(e);}
-  finally{commandBusy=false;if(commandPending)sendCommand();}
-}
-function joystick(id,side){
-  const zone=$(id),knob=zone.firstElementChild;
-  let pointer=null;
-  function reset(){
-    const old=pointer;pointer=null;
-    sticks[side]={x:0,y:0};knob.style.transform='translate(0px,0px)';
-    if(old!==null&&zone.hasPointerCapture(old))zone.releasePointerCapture(old);
-  }
-  resetSticks.push(reset);
-  function move(e){
-    const b=zone.getBoundingClientRect(),radius=(zone.clientWidth-knob.offsetWidth)/2;
-    let dx=e.clientX-b.left-b.width/2,dy=e.clientY-b.top-b.height/2;
-    const distance=Math.hypot(dx,dy);
-    if(distance>radius){dx*=radius/distance;dy*=radius/distance;}
-    knob.style.transform=`translate(${dx}px,${dy}px)`;
-    sticks[side]={x:dx/radius,y:-dy/radius};updateMotion();
-  }
-  zone.onpointerdown=e=>{if(pointer!==null||e.button!==0)return;e.preventDefault();if(!allowRemote())return;pointer=e.pointerId;zone.setPointerCapture(pointer);move(e);sendCommand();};
-  zone.onpointermove=e=>{if(e.pointerId===pointer)move(e);};
-  const release=e=>{if(e.pointerId!==pointer)return;reset();updateMotion();sendCommand();};
-  zone.onpointerup=zone.onpointercancel=zone.onlostpointercapture=release;
-}
-joystick('joy-left','left');joystick('joy-right','right');
-function zero(send=true){keys.clear();resetSticks.forEach(reset=>reset());motion=[0,0,0];updateMotion();showMotion();if(send)sendCommand();}
-$('zero').onclick=()=>zero();
+$('stop').onclick=()=>setMode('off');
 ['leg-alpha','head-alpha'].forEach(id=>$(id).onchange=()=>post('filter',{leg:+$('leg-alpha').value,head:+$('head-alpha').value}).catch(showError));
 const actionInputs=[['action-scale','action_scale'],['leg-alpha','action_alpha'],['head-alpha','action_alpha_head']];
 actionInputs.forEach(([id])=>$(id).oninput=()=>$(id+'-value').textContent=(+$(id).value).toFixed(2));
 function showActionSettings(settings){
-  actionInputs.forEach(([id,key])=>{if(document.activeElement!==$(id)){$(id).value=settings[key];$(id+'-value').textContent=(+$(id).value).toFixed(2);}});
+  if(!settings)return;
+  actionInputs.forEach(([id,key])=>{if(document.activeElement!==$(id)&&settings[key]!=null){$(id).value=settings[key];$(id+'-value').textContent=(+$(id).value).toFixed(2);}});
 }
 $('action-scale').onchange=()=>post('action-scale',{scale:+$('action-scale').value}).catch(showError);
 const imuFilters=[['gyro-alpha','gyro_alpha'],['gravity-tau','gravity_tau_s']];
@@ -386,95 +215,34 @@ function showImuCalibration(){
     return description||(failed?t('IMU calibration failed. Try again.','IMU 标定失败，请重试。')
       :t('Reading calibration status…','正在读取标定状态…'));
   });
-  document.querySelector('[data-mode="shadow"]').disabled=busy;
-  if(busy){
-    document.querySelectorAll('[data-mode]').forEach(b=>b.disabled=true);
-    for(const id of ['pick','roulade','sitstand','left_kick','right_kick','roller-mode'])$(id).disabled=true;
-    document.querySelectorAll('#head-controls input').forEach(input=>input.disabled=true);
-  }
 }
 for(const [id,action]of [['imu-calibrate','start'],['imu-reset','reset']])$(id).onclick=async()=>{
   if(imuCalibrationBusy||imuCalibrationActive||!imuReady||!controlModeAvailable||!imuState)return;
-  imuCalibrationBusy=true;imuCalibrationError=null;zero(false);showImuCalibration();
+  imuCalibrationBusy=true;imuCalibrationError=null;showImuCalibration();
   try{
     await post('mode',{mode:'off'});
     imuState=await post('imu-calibration',{action});
   }catch(e){imuCalibrationError=e;}
   finally{imuCalibrationBusy=false;showImuCalibration();}
 };
-function keyCommand(){updateMotion();sendCommand();}
-$('walking-help')?.addEventListener('toggle',e=>{if(e.currentTarget.open&&(keys.size||motion.some(Boolean)))zero();});
 window.addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.target.closest?.('#walking-help, #remote-control-notice'))return;
-  if(e.code==='Space'){if(e.target===$('language'))return;e.preventDefault();$('stop').click();return;}
-  const k=e.key.toLowerCase();
-  if(!e.repeat&&k.length===1&&'wasdqe'.includes(k)&&allowRemote()){keys.add(k);keyCommand();}
+  if(e.defaultPrevented||e.code!=='Space')return;
+  if(e.target===$('language')||e.target.closest?.('input, button, select, textarea'))return;
+  e.preventDefault();$('stop').click();
 });
-window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(keys.delete(k))keyCommand();});
-window.addEventListener('blur',()=>zero());
-document.addEventListener('visibilitychange',()=>{if(document.hidden)zero();});
-window.addEventListener('pagehide',()=>{
-  zero(false);
-  navigator.sendBeacon('/api/command',new Blob([JSON.stringify({twist:[0,0,0]})],{type:'application/json'}));
-});
-setInterval(()=>{if(!document.hidden&&!commandBusy)sendCommand();},50);
 setInterval(async()=>{if(statusBusy||document.hidden)return;statusBusy=true;try{
 const r=await fetch('/api/status');
 if(!r.ok)throw new Error('Could not read robot status.');
 const s=await r.json();
-$('rx').textContent=s.feedback_hz.toFixed(1)+' Hz';
-$('rl').textContent=s.inference_hz.toFixed(1)+' Hz';
-$('servos').textContent=(s.servo_ids?.length||0)+'/15';
-setText('imu',()=>s.imu_ok?t('online','在线'):t('offline','离线'));
-const mode=s.left_kick?.active?'left_kick':s.right_kick?.active?'right_kick':s.sitstand?.active?s.sitstand.phase:s.mode;
-setText('mode',()=>{
-  const torque=s.enabled?t(' · enabled',' · 舵机已使能'):t(' · torque off',' · 舵机卸力');
-  return t(...(modeLabels[mode]||[mode,mode]))+(mode==='off'&&!s.enabled?'':torque);
-});
 setText('message',()=>localizeMessage(s.last_error)||(s.control_ready?t('Robot ready','小鸭已就绪'):t('Waiting for robot…','等待小鸭就绪…')));
 controlModeAvailable=!['calibrate','servo_debug'].includes(s.mode);
-if(!headingBusy)showHeading(s.heading_hold);
-$('voltage').textContent=s.voltage_v==null?'—':s.voltage_v.toFixed(1)+' V';
-const imuActive=!!s.imu_calibration?.active;
-if(imuActive!==imuCalibrationActive)zero(false);
-imuCalibrationActive=imuActive;
+imuCalibrationActive=!!s.imu_calibration?.active;
 imuState=s.imu_calibration||null;
 imuReady=!!s.imu_ok&&s.feedback_age_ms!=null&&s.feedback_age_ms<150;
 updateStartupChecks(s);
-document.querySelectorAll('[data-mode="hold"],[data-mode="policy"]').forEach(b=>b.disabled=!s.control_ready);
-if(s.roller&&!rollerBusy)showRoller(s.roller.enabled);
-if(!rollerBusy)showActionSettings(s.deployment);
-imuFilters.forEach(([id,key])=>{if(document.activeElement!==$(id)){$(id).value=s.deployment[key];$(id+'-value').textContent=(+$(id).value).toFixed(2);}});
-const recovery=s.recovery, pick=s.pick, roulade=s.roulade, sitstand=s.sitstand, rightKick=s.right_kick;
-showPreparation(s.action_preparation?.active);
-const kick=s.left_kick?.active?s.left_kick:rightKick;
-const sitActive=!!sitstand?.active, kickRunning=!!kick?.active;
-sitstandReady=!!sitstand&&!!s.control_ready&&recovery?.phase==='walk'&&!pick?.active&&!roulade?.active&&!kickRunning&&!actionPreparing;
-showSitstand(sitstand);
-showKick(kick);
-document.querySelector('[data-mode="policy"]').disabled=!s.control_ready||sitActive||kickRunning;
-$('roller-mode').disabled=rollerBusy||sitActive||kickRunning||actionPreparing;
-const upright=(s.mode==='shadow'||s.mode==='policy')&&recovery&&recovery.active&&recovery.phase==='walk';
-$('pick').disabled=actionPreparing||sitActive||kickRunning||!upright||(pick&&pick.active)||(roulade&&roulade.active);
-$('roulade').disabled=$('pick').disabled;
-for(const side of ['left','right'])$(side+'_kick').disabled=kickBusy||!s[side+'_kick']||!s.control_ready||$('pick').disabled;
-if(recovery){
-  const phaseLabel=()=>{
-    const preparingLabel=t(...(actionLabels[s.action_preparation?.action]||['action','动作']));
-    return s.action_preparation?.active?t(`Preparing ${preparingLabel}`,`准备${preparingLabel}`)
-      :kickRunning?t(...actionLabels[kick.side==='left'?'left_kick':'right_kick'])
-      :sitActive?(sitstand.phase==='sit'?t('Sitting','坐姿'):t('Standing up','正在站起'))
-      :roulade?.active?t(...actionLabels.roulade)
-      :pick?.active?t(...actionLabels.pick)
-      :t(...(recoveryLabels[recovery.phase]||[recovery.phase,recovery.phase]));
-  };
-  setText('recovery-phase',()=>recovery.active?phaseLabel():t('idle','待机'));
-  setText('active-model',()=>recovery.active?phaseLabel():'—');
-  $('tilt-angle').textContent=recovery.angle_deg==null?'—':recovery.angle_deg.toFixed(1)+'°';
-  const walking=recovery.phase==='walk'&&!actionPreparing&&!kickRunning&&!sitActive&&!roulade?.active&&!pick?.active;
-  setText('recovery-timer',()=>!recovery.active?t('Stopped','已停止'):walking?t('Ready','就绪'):phaseLabel());
-  if(pick?.active)$('mouth').value=Math.round(s.mouth||0);
-}
+setText('action-profile',()=>s.roller?.enabled?t('Skating','滑行'):t('Walking / other models','行走 / 其他模型'));
+showActionSettings(s.deployment);
+imuFilters.forEach(([id,key])=>{if(document.activeElement!==$(id)&&s.deployment?.[key]!=null){$(id).value=s.deployment[key];$(id+'-value').textContent=(+$(id).value).toFixed(2);}});
 showImuCalibration();
 for(const [id,values]of [['acc-values',s.acc_corrected||s.acc],['gyro-values',s.gyro_corrected||s.gyro],['gravity-values',s.gravity],['acc-raw-values',s.acc],['gyro-raw-values',s.gyro]])$(id).textContent=values?values.map(x=>x.toFixed(3)).join(' / '):'—';
 setText('command-health',()=>s.control_ready?t('Controls ready.','控制已就绪。'):t('Waiting for feedback.','等待反馈。'));

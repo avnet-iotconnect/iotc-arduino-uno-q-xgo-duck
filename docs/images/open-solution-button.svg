@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="128" viewBox="0 0 820 128" role="img" aria-label="Click here to open the XGO-Duck /IOTCONNECT Solution">
+  <title>Click here to open the XGO-Duck /IOTCONNECT Solution</title>
+  <!-- Readable on both GitHub themes: the dark outer line shows on light pages, the white band on dark pages. -->
+  <rect x="1" y="1" width="818" height="126" rx="22" fill="#1f2328"/>
+  <rect x="4" y="4" width="812" height="120" rx="19" fill="#ffffff"/>
+  <clipPath id="inside"><rect x="11" y="11" width="798" height="106" rx="13"/></clipPath>
+  <g clip-path="url(#inside)">
+    <rect x="11" y="11" width="798" height="106" fill="#1a7f45"/>
+    <rect x="11" y="11" width="266" height="106" fill="#e8f7ee"/>
+  </g>
+  <g font-family="Segoe UI, Helvetica, Arial, DejaVu Sans, sans-serif" font-weight="700" dominant-baseline="central">
+    <text x="144" y="64" fill="#13612f" font-size="30" text-anchor="middle">▶ CLICK HERE</text>
+    <text x="543" y="47" fill="#ffffff" font-size="28" text-anchor="middle" letter-spacing="0.5">OPEN THE XGO-DUCK</text>
+    <text x="543" y="83" fill="#ffffff" font-size="28" text-anchor="middle" letter-spacing="0.5">/IOTCONNECT SOLUTION</text>
+  </g>
+</svg>

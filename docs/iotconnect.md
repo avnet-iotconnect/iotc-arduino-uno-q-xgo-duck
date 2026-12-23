@@ -196,7 +196,7 @@ Sent every 5 seconds, and about 1.5 seconds after each command.
 | `posture` | STRING | `standing`, `walking`, `sitting`, `default-pose`, `recovering`, `torque-off` or `setup` |
 | `mode` | STRING | Controller mode, `off`, `shadow`, `hold`, `policy`, `calibrate` or `servo_debug` |
 | `action` | STRING | The current queued action and its state, e.g. `move running` |
-| `owner` | STRING | Who controls motion, `web` (nobody), `cockpit` (the control page's joystick or [Bluetooth control](bluetooth.md)), `gamepad`, `voice` or `cloud` |
+| `owner` | STRING | Who controls motion, `web` (nobody), `cockpit` (the cockpit joystick or [Bluetooth control](bluetooth.md)), `gamepad`, `voice` or `cloud` |
 | `cmd` / `cmd_result` | STRING | The last cloud command and its outcome |
 | `battery_v` | DECIMAL | Battery voltage. A full 2S pack is about 8.2 V |
 | `battery_low` | INTEGER | `1` while low-battery protection is active |

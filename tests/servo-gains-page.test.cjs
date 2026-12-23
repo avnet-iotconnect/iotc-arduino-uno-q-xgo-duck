@@ -161,14 +161,20 @@ test('Protection lists each servo and distinguishes mixed settings, missing repl
   assert.equal(await page.locator('#protection-readings-empty').innerText(),'No servos detected.');
 });
 
+// The control page shows no servo count, so wait until it has read the current state twice.
+async function statusPolls(state,count=2){
+  const seen=()=>state.calls.filter(call=>call.path==='/api/status').length,target=seen()+count;
+  while(seen()<target)await new Promise(resolve=>setTimeout(resolve,50));
+}
+
 test('Control checks gains after all 15 are online and reports missing IMU calibration',async t=>{
   const {page,state}=await setup(t,{width:1180,height:850},'zh-CN',true);
-  await page.waitForFunction(()=>document.getElementById('servos').textContent==='14/15');
+  await statusPolls(state);
   assert.equal(state.calls.filter(call=>call.path==='/api/servo/gain-check').length,0);
   assert.equal(await page.locator('#startup-check').isVisible(),false);
   state.enabled=true;
   state.servoIds.push(34);
-  await page.waitForFunction(()=>document.getElementById('servos').textContent==='15/15');
+  await statusPolls(state);
   assert.equal(state.calls.filter(call=>call.path==='/api/servo/gain-check').length,0);
   state.enabled=false;
   state.imuCalibrated=false;
@@ -186,7 +192,7 @@ test('Control warns about low current thresholds with only some servos online',a
   state.servoIds=[10,31,32];
   state.lowThresholds=[{id:10,current_a:1.001},{id:31,current_a:1.5015}];
   state.enabled=true;
-  await page.waitForFunction(()=>document.getElementById('servos').textContent==='3/15');
+  await statusPolls(state);
   const requested=()=>state.calls.filter(call=>call.path==='/api/servo/overcurrent-check');
   assert.equal(requested().length,0);
   assert.equal(await page.locator('#startup-check').isVisible(),false);

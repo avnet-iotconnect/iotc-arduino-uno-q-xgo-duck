@@ -1,5 +1,14 @@
 # XGO-Duck AI Changelog
 
+## Kit, unreleased
+
+### Control page
+
+- The port 9527 control page keeps only Cloud control, Bluetooth control, Action settings, IMU filtering, and IMU and
+  servos (with IMU calibration). The status strip and the Mode, Motion, Head and mouth, and Walk and recovery blocks
+  were removed, along with the W/A/S/D/Q/E driving keys. Drive Duck from the /IOTCONNECT Solution. Space and
+  **Torque off** still release torque, and the page no longer overrides head positions set from the cloud or Bluetooth.
+
 ## Kit 1.3.0 (XGO-Duck /IOTCONNECT, runtime 0.3.6)
 
 Kit releases add /IOTCONNECT and local features to Luwu Dynamics' runtime. The runtime is unchanged from 0.3.6.
