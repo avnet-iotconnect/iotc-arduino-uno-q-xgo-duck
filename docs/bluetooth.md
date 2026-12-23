@@ -21,7 +21,8 @@ paired their phone or PC.
 3. On the phone or PC, sign in to the [XGO-Duck /IOTCONNECT Solution](https://duck.app.iotconnect.io/) and press
    **Connect locally via Bluetooth** under **My ducks**.
 4. Press **Connect**, pick **XGO-Duck** followed by four characters, then accept the pairing request the phone or
-   PC shows.
+   PC shows. On a Linux PC, open **Settings → Bluetooth** first and keep it open: Ubuntu shows the pairing request
+   only while that panel is open.
 
 The device is now paired and saved on Duck. It can connect again any time while **Allow Bluetooth control** is on,
 without opening a pairing window.
@@ -57,9 +58,11 @@ a time. **Stop** and **Torque off** always go through.
 | Problem | Fix |
 | --- | --- |
 | The browser says it can't use Bluetooth | Use Chrome or Edge on Android or a computer, with Bluetooth turned on. If Chrome on Linux still says so, turn on `chrome://flags/#enable-experimental-web-platform-features` and restart Chrome |
-| No duck in the list | Check that **Allow Bluetooth control** is on and the panel says **ready** or **pairing**, and that Duck is within a few metres. On Android, Location must also be on for Bluetooth scanning |
+| No duck in the list | Check that **Allow Bluetooth control** is on and the panel says **ready** or **pairing**, and that Duck is within a few metres. After Duck starts up, allow about a minute before it appears. On Android, Location must also be on for Bluetooth scanning |
 | `This device isn't paired for Bluetooth control` | The device paired outside a pairing window. Press **Pair a phone or PC**, remove Duck from the device's Bluetooth settings, then connect again within 2 minutes |
-| Pairing fails or keeps asking | Remove Duck from the phone's or PC's Bluetooth settings, press **Pair a phone or PC**, then connect again |
+| Pairing fails, or connecting fails with `GATT Server is disconnected` | The phone or PC still remembers an old pairing with Duck that Duck no longer has (or the other way round), for example after **Forget paired devices**, an earlier failed attempt or Luwu's own Bluetooth setup. Remove Duck (**XGO-Duck** and four characters) from the phone's or PC's Bluetooth settings, press **Pair a phone or PC**, then connect again within 2 minutes |
+| On a Linux PC, connecting fails with `GATT Server is disconnected` and no pairing request appears | Linux shows the pairing request only while **Settings → Bluetooth** is open. Open it, press **Pair a phone or PC**, then connect again within 2 minutes. Once paired, you don't need Settings open to connect |
+| A computer with two Bluetooth adapters can't find Duck, or pairing doesn't stick | Chrome uses only one adapter, usually the first. Turn the other one off while you use Bluetooth control |
 | The panel says **Re-run the installer to update the host hardware service** | Bluetooth control runs in the host service that the installer sets up. Run the installer for this release again |
 | A direction is refused with a reason, e.g. `Gamepad, calibration or servo setup owns motion` | Do what the reason says: release the gamepad, leave calibration or servo setup, or stand Duck up |
 

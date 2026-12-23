@@ -35,7 +35,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from dbus_next import BusType, DBusError
+from dbus_next import BusType, DBusError, Message, MessageType, Variant
 from dbus_next.aio import MessageBus
 from dbus_next.service import ServiceInterface, method, dbus_property, PropertyAccess
 
@@ -48,6 +48,8 @@ SERVICE_UUID = 'd3020001-88c3-470f-bc32-c86edc3752f7'
 COMMAND_UUID = 'd3020002-88c3-470f-bc32-c86edc3752f7'
 STATUS_UUID = 'd3020003-88c3-470f-bc32-c86edc3752f7'
 READ = PropertyAccess.READ
+DISCONNECT_MATCH = ("type='signal',sender='org.bluez',interface='org.freedesktop.DBus.Properties',"
+                    "member='PropertiesChanged',arg0='org.bluez.Device1'")
 
 APP_URL = 'http://127.0.0.1:9527'
 # The App posts its switch every second. Without an update for this long, Bluetooth control closes.
@@ -152,11 +154,8 @@ class Advertisement(ServiceInterface):
     def ServiceUUIDs(self) -> 'as':
         return [SERVICE_UUID]
 
-    @dbus_property(access=READ)
-    def Includes(self) -> 'as':
-        # A 128-bit UUID and the name don't both fit in one advertisement; BlueZ puts the name in the scan response.
-        return ['local-name'] if self.local_name else []
-
+    # BlueZ moves the name to the scan response when it doesn't fit next to the 128-bit UUID. (Also listing
+    # 'local-name' in Includes makes BlueZ reject the advertisement: "Local name already included".)
     @dbus_property(access=READ)
     def LocalName(self) -> 's':
         return self.local_name
@@ -328,19 +327,29 @@ class ControlManager:
         temporary.replace(self.store)
 
     # -- GATT callbacks (asyncio thread) ---------------------------------------
-    async def _is_paired(self, device):
+    async def _paired_address(self, device):
+        """The device's identity address if it is paired, else None.
+
+        Android phones connect from private addresses that change. Pairing gives Duck the phone's identity, and
+        BlueZ then reports it in Device1.Address, while the object path can keep the address of the first
+        connection until bluetoothd restarts. So the saved list uses Address, never the path.
+        """
         if self.paired is not None:
-            return await self.paired(device)
+            result = await self.paired(device)
+            return device_address(device) if result is True else (result or None)
         try:
             intro = await self.bus.introspect(BLUEZ, device)
             props = self.bus.get_proxy_object(BLUEZ, device, intro).get_interface('org.bluez.Device1')
-            return bool(await props.get_paired())
+            if not await props.get_paired():
+                return None
+            address = str(await props.get_address()).upper()
+            return address if re.fullmatch(r'[0-9A-F]{2}(?::[0-9A-F]{2}){5}', address) else None
         except Exception:
-            return False
+            return None
 
     async def _authorized(self, device):
-        address = device_address(device)
-        if address is None or not await self._is_paired(device):
+        address = await self._paired_address(device)
+        if address is None:
             return False
         with self.lock:
             if address in self.allowed:
@@ -450,24 +459,51 @@ class ControlManager:
                     self.paths.append(path)
                 await self.adapter.get_interface('org.bluez.GattManager1').call_register_application(ROOT, {})
                 self.gatt_registered = True
-                manager = self.adapter.get_interface('org.bluez.LEAdvertisingManager1')
-                for name in (self.name, ''):
-                    # Some controllers refuse the name next to a 128-bit UUID; the service UUID alone still
-                    # lets the browser find Duck, and it shows the name after connecting.
-                    advertisement = Advertisement(name)
-                    self.bus.export(AD, advertisement)
-                    try:
-                        await manager.call_register_advertisement(AD, {})
-                        self.ad_registered = True
-                        break
-                    except DBusError:
-                        self.bus.unexport(AD)
-                        if not name:
-                            raise
-                self.paths.append(AD)
+                await self._register_advertisement()
+                # The controller stops advertising when a browser connects and doesn't start again when it
+                # disconnects, so watch for disconnects and advertise afresh (see tick()).
+                self.bus.add_message_handler(self._on_message)
+                await self.bus.call(Message(destination='org.freedesktop.DBus', path='/org/freedesktop/DBus',
+                                            interface='org.freedesktop.DBus', member='AddMatch', signature='s',
+                                            body=[DISCONNECT_MATCH]))
         except (Exception, asyncio.CancelledError):
             await self.stop()
             raise
+
+    async def _register_advertisement(self):
+        manager = self.adapter.get_interface('org.bluez.LEAdvertisingManager1')
+        for name in (self.name, ''):
+            # Some controllers refuse the name next to a 128-bit UUID; the service UUID alone still lets the
+            # browser find Duck, and it shows the name after connecting.
+            self.bus.export(AD, Advertisement(name))
+            try:
+                await manager.call_register_advertisement(AD, {})
+                self.ad_registered = True
+                break
+            except DBusError:
+                self.bus.unexport(AD)
+                if not name:
+                    raise
+        if AD not in self.paths:
+            self.paths.append(AD)
+
+    async def _refresh_advertisement(self):
+        manager = self.adapter.get_interface('org.bluez.LEAdvertisingManager1')
+        if self.ad_registered:
+            with contextlib.suppress(Exception):
+                await asyncio.wait_for(manager.call_unregister_advertisement(AD), 2)
+            self.ad_registered = False
+        with contextlib.suppress(Exception):
+            self.bus.unexport(AD)
+        await self._register_advertisement()
+
+    def _on_message(self, message):
+        if (message.message_type == MessageType.SIGNAL and message.member == 'PropertiesChanged'
+                and message.body and message.body[0] == 'org.bluez.Device1'):
+            connected = message.body[1].get('Connected')
+            if connected is not None and connected.value is False:
+                self.readvertise = True
+        return None
 
     async def healthy(self):
         try:
@@ -481,13 +517,26 @@ class ControlManager:
         except Exception:
             return False
 
+    async def _device_paths(self, addresses):
+        """BlueZ object paths of the devices with these addresses (a path can still name an old private address)."""
+        wanted = {a.upper() for a in addresses}
+        try:
+            intro = await self.bus.introspect(BLUEZ, '/')
+            manager = self.bus.get_proxy_object(BLUEZ, '/', intro).get_interface('org.freedesktop.DBus.ObjectManager')
+            objects = await asyncio.wait_for(manager.call_get_managed_objects(), 3)
+        except Exception:
+            objects = {}
+        paths = [path for path, interfaces in objects.items()
+                 if str(interfaces.get('org.bluez.Device1', {}).get('Address', Variant('s', '')).value).upper() in wanted]
+        return paths or [ADAPTER + '/dev_' + a.replace(':', '_') for a in wanted]
+
     async def disconnect_devices(self, addresses=None):
         """Drops the browsers that used Bluetooth control (or the given addresses), never a gamepad."""
         if self.bus is None:
             return
         paths = [s.device for s in self.sessions.values()]
         if addresses is not None:
-            paths = [ADAPTER + '/dev_' + a.replace(':', '_') for a in addresses]
+            paths = await self._device_paths(addresses)
         for path in paths:
             with contextlib.suppress(Exception):
                 intro = await asyncio.wait_for(self.bus.introspect(BLUEZ, path), 2)
@@ -498,11 +547,12 @@ class ControlManager:
         """Forget paired devices: drop their links and remove their bonds from BlueZ."""
         if self.bus is None:
             return
+        paths = await self._device_paths(addresses)
         await self.disconnect_devices(addresses)
         adapter = self.adapter.get_interface('org.bluez.Adapter1')
-        for address in addresses:
+        for path in paths:
             with contextlib.suppress(Exception):
-                await asyncio.wait_for(adapter.call_remove_device(ADAPTER + '/dev_' + address.replace(':', '_')), 3)
+                await asyncio.wait_for(adapter.call_remove_device(path), 3)
 
     async def stop(self):
         await self._release_all()
@@ -516,6 +566,8 @@ class ControlManager:
                     with contextlib.suppress(Exception):
                         await asyncio.wait_for(getattr(self.adapter.get_interface(interface), method_name)(path), 2)
         if self.bus is not None:
+            with contextlib.suppress(Exception):
+                self.bus.remove_message_handler(self._on_message)
             for path in self.paths:
                 with contextlib.suppress(Exception):
                     self.bus.unexport(path)
@@ -526,7 +578,7 @@ class ControlManager:
                     with contextlib.suppress(Exception):
                         resource.close()
         self.bus = self.adapter = self.owner = self.status_char = None
-        self.gatt_registered = self.ad_registered = False
+        self.gatt_registered = self.ad_registered = self.readvertise = False
         self.paths.clear()
         with self.lock:
             self.state.update(advertising=False, connected=0)
@@ -544,6 +596,15 @@ class ControlManager:
             if enabled:
                 with self.lock:
                     self.state['error'] = 'Bluetooth controller reset; retrying.'
+        if running and self.readvertise:
+            self.readvertise = False
+            try:
+                await self._refresh_advertisement()
+            except Exception as exc:
+                await self.stop()  # start() tries again on the next tick
+                running = False
+                with self.lock:
+                    self.state['error'] = type(exc).__name__
         if enabled and not running and self.clock() >= self.retry_at:
             try:
                 await self.start()
@@ -566,6 +627,7 @@ class ControlManager:
 
     retry_at = 0.
     forget_requested = None
+    readvertise = False
 
     def request_forget(self):
         """From the HTTP thread: clear the saved list now, remove the bonds on the next tick."""

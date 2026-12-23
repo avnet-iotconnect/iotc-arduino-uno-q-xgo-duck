@@ -1,9 +1,6 @@
 const $=id=>document.getElementById(id);
 const {t,setText}=window.DuckPanelLanguage;
 const allowRemote=()=>window.DuckRemoteNotice?.allow()!==false;
-const cockpitURL=new URL('/',location.href);
-cockpitURL.port='';
-$('cockpit-link')?.setAttribute('href',cockpitURL.href);
 const toggleLabel=enabled=>enabled?t('On','开'):t('Off','关');
 const actionLabels={
   pick:['Pick','叼东西'],roulade:['Roulade','翻滚'],sit:['Sit','坐下'],stand:['Stand','站起'],

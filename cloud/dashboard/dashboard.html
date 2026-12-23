@@ -92,7 +92,9 @@ label{display:block;font-size:.78rem;color:var(--text-secondary);margin:9px 0 4p
 /* ---- controls ---- */
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1 1 120px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.btcontrols.off{opacity:.55;pointer-events:none}.btcontrols>.card,.btcontrols>.two{margin-top:14px}
+.btcontrols.off{opacity:.55;pointer-events:none}
+/* Hold-to-walk on a touch screen: no scrolling, text selection or long-press menu mid-hold. */
+[data-btdir]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.btcontrols>.card,.btcontrols>.two{margin-top:14px}
 .estop{display:grid;grid-template-columns:1fr 1fr;gap:8px}.estop button{padding:14px 10px;font-size:1.05rem}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:420px}
 .pad button{padding:14px 4px}.pad .arrow{display:block;font-size:1.35rem;line-height:1.1}

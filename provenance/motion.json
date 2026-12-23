@@ -48,11 +48,11 @@
     "integration": "Stable control/calibration/servo web files and MCU protocol. Retain AI source ownership and independent ToF task. AppController blocks arming for nondefault legacy software zeros until all hardware centers are acknowledged. Chat/media/dual-mic/wake/mouth remain."
   },
   "sha256": {
-    "assets/app.js": "be90649c01fc2fe8720e9afa933c54d3cdaf51197f087f7b948fe2b1666e51b7",
+    "assets/app.js": "c61755ffe7e87da30bfa0746ecf39ad5392f48f98a57491d6d380afde07d57b0",
     "assets/calibrate.html": "aa31a4e559861741cb6500decd22dedc3b82e6d9b2a5efda3d3b7d8d2483b1ff",
     "assets/calibrate.js": "6b7d37b049fe1e12dc73288f6a30f5759d73f95943a149b24b757dcbfcbe804a",
     "assets/imu-calibration-pose.png": "eb0415f86555cab9fb6f70d017b55aff6ad9dc6ec8e81775bac0a20177ff1da5",
-    "assets/index.html": "ef9f0264daf6c097b8bc1faad5b55fcbec67d611806378ec6f719d2d119dd60e",
+    "assets/index.html": "67ad3228735c4895d7f324b235dba11f213d5271fcffb9d91b361abdf073b95e",
     "assets/remote-control-notice.css": "887295a9125a3365e865756877c7b791b535550b06c7030a69a5388306d9efb3",
     "assets/remote-control-notice.js": "ab58980e8d5c40c91190267ca9acfaac943c0b5d919b412b2ac5fb485ae10ff4",
     "assets/servo.css": "bf0bc647bb12f451c2a57f603a312dbc7e59cd04456713cf518c0d97806d566a",

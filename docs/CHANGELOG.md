@@ -1,5 +1,32 @@
 # XGO-Duck AI Changelog
 
+## Kit 1.3.0 (XGO-Duck /IOTCONNECT, runtime 0.3.6)
+
+Kit releases add /IOTCONNECT and local features to Luwu Dynamics' runtime. The runtime is unchanged from 0.3.6.
+
+### Bluetooth control
+
+- Drive Duck from Chrome or Edge on Android or a computer over Bluetooth, without the cloud. Sign in to the
+  [XGO-Duck /IOTCONNECT Solution](https://duck.app.iotconnect.io/) and press **Connect locally via Bluetooth** under
+  **My ducks**. The page offers Stop, Torque off, hold-to-walk directions with a speed setting, posture, tricks and
+  head controls. iPhone and iPad browsers don't support Web Bluetooth. [Bluetooth guide](bluetooth.md)
+- Bluetooth control is off by default. Turn it on in the new **Bluetooth control** panel on the port 9527 control
+  page. Only paired devices can drive Duck, over an encrypted link, and Duck accepts new pairings only during a
+  2-minute window. **Forget paired devices** removes every saved phone and PC.
+- Commands go through the same motion lease as the cockpit, so Duck stops when the page is closed, hidden or loses
+  the link, and the gamepad, calibration and servo setup still take priority.
+- Bluetooth control runs in the host hardware service. On a board with an earlier kit, run this release's installer
+  to update the service.
+
+### Control page
+
+- The port 9527 header shows only Control, Calibration and Servo setup. The Cockpit, GitHub, Wiki and FAQ links
+  were removed.
+
+### Installation
+
+- The installer and its instructions point to the /IOTCONNECT Solution at https://duck.app.iotconnect.io/.
+
 ## 0.3.6
 
 ### Remote control and gamepads

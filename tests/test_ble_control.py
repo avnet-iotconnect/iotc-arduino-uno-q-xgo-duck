@@ -197,6 +197,21 @@ class GateTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.sink.messages[-1], {'c': 'fly', 'e': 'unknown command'})
         self.assertEqual(self.posts, [])
 
+    async def test_saved_list_uses_the_identity_address_not_a_private_one(self):
+        # An Android phone first connects from a private address; after pairing BlueZ reports its identity.
+        control = self.make()
+
+        async def identity(device):
+            return 'AA:BB:CC:DD:EE:99' if device in (PHONE, LAPTOP) else None
+        control.paired = identity
+        control.request(True, True)
+        await control.command(PHONE, 'hi')
+        control.request(True, False)
+        # Same phone, new private address in the object path: still allowed.
+        await control.command(LAPTOP, 'hi')
+        self.assertEqual(self.sink.messages[-1], {'c': 'hi', 'ok': 1})
+        self.assertEqual(control.snapshot()['paired'], 1)
+
     def test_request_validates(self):
         control = self.make()
         with self.assertRaises(ValueError):
@@ -262,7 +277,17 @@ class GattRoundTripTest(unittest.IsolatedAsyncioTestCase):
         from blufi import close_bus
         from ble_control import (ADAPTER, AD, SERVICE, SERVICE_UUID, COMMAND_UUID, STATUS_UUID, ControlManager)
         sys.path.insert(0, str(ROOT / 'tests'))
-        from test_blufi_dbus import Adapter, GattManager, AdManager
+        from test_blufi_dbus import Adapter, GattManager, AdManager as BaseAdManager
+        from dbus_next import Message
+        from dbus_next.service import method as dbus_method
+
+        class AdManager(BaseAdManager):
+            registrations = 0
+
+            @dbus_method()
+            def RegisterAdvertisement(self, path: 'o', options: 'a{sv}'):
+                self.active = 1
+                AdManager.registrations += 1
         daemon = await asyncio.create_subprocess_exec('dbus-daemon', '--session', '--nofork', '--print-address=1',
                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
         bluez = browser = control = None
@@ -335,6 +360,19 @@ class GattRoundTripTest(unittest.IsolatedAsyncioTestCase):
                 self.assertIn({'c': 'stand', 'ok': 1}, values)
                 self.assertIn({'s': dict(bat=8.1, low=0, mode='policy', own='web', hz=100)}, values)
                 self.assertEqual([p['kind'] for p in posts], ['stand'])
+                # A browser disconnecting leaves the controller silent; Duck advertises again on the next tick.
+                before = AdManager.registrations
+                await bluez.send(Message.new_signal(PHONE, 'org.freedesktop.DBus.Properties', 'PropertiesChanged',
+                                                    'sa{sv}as', ['org.bluez.Device1',
+                                                                 {'Connected': Variant('b', False)}, []]))
+                for _ in range(100):
+                    if control.readvertise:
+                        break
+                    await asyncio.sleep(.01)
+                await control.tick()
+                self.assertEqual(AdManager.registrations, before + 1)
+                self.assertEqual(advertisements.active, 1)
+                self.assertFalse(control.readvertise)
                 control.request(False, False)  # switched off on the control page
                 await control.tick()
                 self.assertFalse(gatt.registered)

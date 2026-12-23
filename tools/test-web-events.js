@@ -19,7 +19,6 @@ const context = {document: {hidden: false, documentElement: {}, getElementById: 
 for(const file of ['panel-language.js','app.js'])
   vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../assets',file),'utf8'), context);
 (async () => {
-  assert.equal(element('cockpit-link').href, 'http://192.0.2.10/');
   const language=element('language');
   assert.equal(language.textContent,'中文');
   language.onclick();
