@@ -31,7 +31,7 @@ it lets go.
 
 1. An XGO-Duck that finished steps 1–5 of the [main README](../README.md).
    Its local control page at `http://<board-ip>:9527/` shows a **Cloud control** panel.
-2. The `xgoduck-iotconnect-1.2.1` folder the installer was extracted to, still on the board. The installer links it
+2. The `xgoduck-iotconnect-1.3.0` folder the installer was extracted to, still on the board. The installer links it
    as `~/xgoduck-iotconnect`, which the commands below use
 3. Internet access for the board
 4. A PC on the same network as the board, with `ssh` (built into Linux, macOS and Windows 10/11)
@@ -209,7 +209,7 @@ Sent every 5 seconds, and about 1.5 seconds after each command.
 | `cloud_motion` | INTEGER | State of the local cloud switch |
 | `voice` | STRING | Voice assistant state |
 | `cpu_temp_c` | DECIMAL | UNO Q CPU temperature |
-| `version` | STRING | App version: the kit release and the runtime version, e.g. `1.2.1 (runtime 0.3.6, tagged commands)`. "tagged commands" tells the dashboard it can tag commands for re-sending |
+| `version` | STRING | App version: the kit release and the runtime version, e.g. `1.3.0 (runtime 0.3.6, tagged commands)`. "tagged commands" tells the dashboard it can tag commands for re-sending |
 | `up` | INTEGER | Seconds since the cloud link started |
 | `camera_ok` / `camera_on` | INTEGER | `1` when a USB camera is found, and while it's capturing |
 | `camera_fps` | DECIMAL | Measured camera capture rate |
@@ -272,7 +272,7 @@ the device in the /IOTCONNECT console, then drive it from the console or your ow
 
 ## Upgrading a Duck Set Up With 1.0.0
 
-Install 1.2.1 as in [step 2 of the README](../README.md#2-install-xgo-duck-software). The certificate and configuration carry
+Install 1.3.0 as in [step 2 of the README](../README.md#2-install-xgo-duck-software). The certificate and configuration carry
 over, and the motion commands keep working with the old device.
 
 The camera and speaker commands need the new template, and snapshots and live video need a device created from it,

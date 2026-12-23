@@ -109,9 +109,9 @@ ssh arduino@<board-ip>
 Then download and run the installer on the board. It needs about 3.3 GB of free space.
 
 ```sh
-curl -fLO https://avnetpublicaccess.s3.us-east-1.amazonaws.com/xgoduck-iotconnect-1.2.1.zip
-python3 -m zipfile -e xgoduck-iotconnect-1.2.1.zip .
-bash xgoduck-iotconnect-1.2.1/install.sh
+curl -fLO https://avnetpublicaccess.s3.us-east-1.amazonaws.com/xgoduck-iotconnect-1.3.0.zip
+python3 -m zipfile -e xgoduck-iotconnect-1.3.0.zip .
+bash xgoduck-iotconnect-1.3.0/install.sh
 ```
 
 Enter the board's password when asked. The ZIP (602 MB) contains everything the board needs: the App with /IOTCONNECT,
@@ -119,7 +119,7 @@ the STM32 firmware, the offline speech voice and all dependencies. The installer
 When it finishes, it prints the address of Duck's local control page, `http://<board-ip>:9527/`.
 If something fails, see [Troubleshooting](docs/deployment.md#troubleshooting).
 
-Once the install succeeds, you can delete the ZIP. **Keep the extracted `xgoduck-iotconnect-1.2.1` folder:** step 6
+Once the install succeeds, you can delete the ZIP. **Keep the extracted `xgoduck-iotconnect-1.3.0` folder:** step 6
 uses its `iotconnect.sh` to connect Duck to /IOTCONNECT. The installer links it as `~/xgoduck-iotconnect`, so the
 commands work whatever the version.
 
