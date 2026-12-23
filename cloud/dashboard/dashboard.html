@@ -3,7 +3,7 @@
 <title>XGO-Duck · Avnet /IOTCONNECT</title>
 <style>
 /* Same palette and theming as the rover and lvmcb dashboards, with Avnet green as the
-   accent: --accent is for links, highlights, focus and charts. Buttons: green with black text
+   accent: --accent is for links, highlights, focus and charts. Buttons: green with white text
    (.go) for actions, blue (--series-1) for the rest, gold (.gold) for the camera light. Dark is the default, light is a manual opt-in via the toggle,
    remembered in localStorage. */
 :root{
@@ -40,7 +40,7 @@ button:hover:not(:disabled){filter:brightness(1.1)}
 button:disabled{opacity:.5;cursor:not-allowed}
 button.ghost{background:transparent;border:1px solid var(--border);color:var(--text-primary)}
 button.red{background:var(--critical)}
-button.go{background:#35b56f;color:#0d0d0d}
+button.go{background:#16864a;color:#fff}  /* white text needs this deeper green: 4.6:1 contrast */
 button.gold{background:#f2c230;color:#0d0d0d}
 button.red.ghost{background:transparent;color:var(--critical);border:1px solid var(--critical)}
 textarea{background:var(--page);color:var(--text-primary);border:1px solid var(--border);border-radius:8px;
