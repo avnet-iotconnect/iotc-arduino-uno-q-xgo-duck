@@ -40,7 +40,7 @@ button:hover:not(:disabled){filter:brightness(1.1)}
 button:disabled{opacity:.5;cursor:not-allowed}
 button.ghost{background:transparent;border:1px solid var(--border);color:var(--text-primary)}
 button.red{background:var(--critical)}
-button.go{background:#16864a;color:#fff}  /* white text needs this deeper green: 4.6:1 contrast */
+button.go{background:#35b56f;color:#fff}
 button.gold{background:#f2c230;color:#0d0d0d}
 button.red.ghost{background:transparent;color:var(--critical);border:1px solid var(--critical)}
 textarea{background:var(--page);color:var(--text-primary);border:1px solid var(--border);border-radius:8px;
@@ -253,7 +253,7 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
   <label for="su-password2">Confirm password</label><input id="su-password2" type="password" autocomplete="new-password">
   <div id="su-code-row" class="hidden"><label for="su-code">Sign-up code</label><input id="su-code" autocomplete="off"></div>
   <div id="su-captcha" class="hidden" style="margin-top:14px;min-height:65px"></div>
-  <button id="signupbtn" style="width:100%;margin-top:14px">Create account</button>
+  <button class="go" id="signupbtn" style="width:100%;margin-top:14px">Create account</button>
   <div id="signupstatus" style="margin-top:10px;font-size:.85rem"></div>
   <p class="dim" style="font-size:.76rem;margin-bottom:0">Your name, email and company are used to create your
    /IOTCONNECT account, and Avnet may contact you about it.<span id="privacy"></span></p>
@@ -356,7 +356,7 @@ footer{margin-top:20px;color:var(--text-muted);font-size:.76rem;text-align:cente
   <label class="byo" style="display:flex;align-items:center;gap:7px;margin-top:11px;font-weight:400;color:var(--text-secondary)">
    <input type="checkbox" id="rememberme" style="width:auto"> Remember the solution key/environment on this device
   </label>
-  <button id="loginbtn" style="width:100%;margin-top:14px">Sign in</button>
+  <button class="go" id="loginbtn" style="width:100%;margin-top:14px">Sign in</button>
   <div id="loginstatus" style="margin-top:10px;font-size:.85rem"></div>
   <p class="dim byo" style="font-size:.76rem;margin-bottom:0">
    The solution key and password go to this dashboard's own backend over HTTPS. The password is traded once
