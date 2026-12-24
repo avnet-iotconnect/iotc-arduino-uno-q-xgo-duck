@@ -130,7 +130,12 @@ Calibration, settings and the /IOTCONNECT certificate are kept. See [Updating an
 
 ## 3. Configure and Number the Servos
 
-[Follow the official guide to configure and number the servos](https://www.xgorobot.com/duck-developer-guide/05-servo-setup.html)
+Servos are numbered and configured on Duck's own control page, which the installer printed at the end of step 2.
+Open `http://<board-ip>:9527/` in a browser on the same network and click **Servo setup**.
+
+When you change a servo's ID, connect only that servo: the page can't tell apart two servos with the same ID. For
+the ID of each joint and the settings to write, follow the
+[official servo setup guide](https://www.xgorobot.com/duck-developer-guide/05-servo-setup.html).
 
 ## 4. Assemble XGO-Duck
 
