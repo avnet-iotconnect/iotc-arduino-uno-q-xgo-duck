@@ -1,5 +1,7 @@
 # LuwuDynamics XGO-Duck Robot Powered by Arduino Uno Q and /IOTCONNECT
 
+[Purchase the Arduino Uno Q](https://www.newark.com/arduino/abx00162/uno-q-sbc-2gb-arm-cortex-a53-m33f/dp/59AM1209)
+
 [XGO-Duck Wiki](https://wiki.xgorobot.com/kb/the-xgo-series-robot/models/duck) · [FAQ](https://wiki.xgorobot.com/kb/the-xgo-series-robot/duck-troubleshooting?model=duck) · [Changelog](docs/CHANGELOG.md)
 
 <div align="center">
@@ -197,7 +199,7 @@ Every command, telemetry field and fix is in the [/IOTCONNECT guide](docs/iotcon
 /IOTCONNECT account instead, see [Using Your Own /IOTCONNECT Account](docs/iotconnect.md#using-your-own-iotconnect-account).
 
 ## Resources
-
+- [Purchase the Arduino Uno Q](https://www.newark.com/arduino/abx00162/uno-q-sbc-2gb-arm-cortex-a53-m33f/dp/59AM1209)
 - Luwu Dynamics, designers of XGO-Duck's core robotics hardware and software:
   - [XGO-Duck electronics kit with audio/video](https://shop.xgorobot.com/products/xgo-duck-biped-robot-electronics-kit-with-audio-video-arduino-uno-q-not-included#xgo-duck-template--28091914223867__xgo_duck_editable_H3YmfW-build), to purchase (Arduino UNO Q not included)
   - [xgoduck_hardware](https://github.com/LuwuDynamics/xgoduck_hardware/tree/master), the printable parts, carrier board files, BOM and build guides
