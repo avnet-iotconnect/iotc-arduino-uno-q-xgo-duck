@@ -865,7 +865,7 @@ function showInstall(uid,cfg){
  $("install-uid").textContent=uid;
  $("install-cmd").textContent=installCommand(cfg);
  $("copycmd").textContent="Copy command";
- $("addcard").classList.add("hidden");$("btcard").classList.add("hidden");
+ $("addcard").classList.add("hidden");
  $("installcard").classList.remove("hidden");$("installcard").scrollIntoView({behavior:"smooth"});
 }
 async function openInstall(uid,btn){
@@ -897,7 +897,7 @@ async function removeDuck(uid,btn){
  catch(e){alert(e.message);btn.disabled=false}
 }
 document.querySelectorAll(".addduck").forEach(b=>b.onclick=()=>{
- $("installcard").classList.add("hidden");$("btcard").classList.add("hidden");
+ $("installcard").classList.add("hidden");
  $("addcard").classList.remove("hidden");$("addstatus").textContent="";$("add-uid").focus();
 });
 $("addcancel").onclick=()=>$("addcard").classList.add("hidden");
