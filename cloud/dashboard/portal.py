@@ -268,21 +268,49 @@ def signup(b, source_ip="?"):
 # --- the signed-in person -----------------------------------------------------
 def me(user_client, token):
     """Who is signed in, and whether they can add ducks here. Validates the token."""
+    global _admin
     user_client.devices()  # rejected unless the token is genuine and current
     u = token_user(token)
-    entity = next((e for e in data_of(admin().entities())
-                   if (e.get("guid") or "").upper() == (u.get("entityGuid") or "").upper()), {})
+    wanted = (u.get("entityGuid") or "").upper()
+
+    def lookup():
+        entities = data_of(admin().entities())
+        return entities, next((e for e in entities if (e.get("guid") or "").upper() == wanted), {})
+
+    entities, entity = lookup()
+    if wanted and not entity:
+        # A signed-in account's entity always exists, so a miss means the admin lookup came back short. Retry once
+        # with a fresh admin login rather than tell a sign-up its account wasn't made here.
+        _admin = None
+        entities, entity = lookup()
+    site = (entity.get("parentEntityGuid") or "").upper() == PORTAL_PARENT != ""
+    if not site:
+        # Logged so it can be explained later which way an account was treated; no email or name.
+        print(json.dumps({"event": "console-account", "entityGuid": wanted, "entityFound": bool(entity),
+                          "parentEntityGuid": entity.get("parentEntityGuid"), "entitiesListed": len(entities)}))
+    # Every account can manage ducks here. A sign-up made on this site acts through the admin login, limited to its
+    # own entity; any other /IOTCONNECT login (an admin, for example) acts with its own access, so /IOTCONNECT's
+    # permissions decide what it may do.
     return {"email": u.get("userId"), "role": u.get("roleName"), "entity": entity.get("name"),
-            "entityGuid": u.get("entityGuid"),
-            "canManageDevices": (entity.get("parentEntityGuid") or "").upper() == PORTAL_PARENT != ""}
+            "entityGuid": u.get("entityGuid"), "siteAccount": site, "canManageDevices": True}
 
 
-def own_entity(user_client, token):
+def device_access(user_client, token, unique_id):
+    """(device detail, client to act on it with) for a duck the signed-in person may manage."""
     info = me(user_client, token)
-    if not info["canManageDevices"]:
-        raise PortalError(403, "Adding and removing ducks here is only for accounts created on this site. "
-                               "Use the /IOTCONNECT console instead.")
-    return info["entityGuid"]
+    if info["siteAccount"]:
+        a = admin()
+        detail = a.device_by_unique_id(unique_id) if unique_id else {}
+        if not detail or (detail.get("entityGuid") or "").upper() != (info["entityGuid"] or "").upper():
+            raise PortalError(404, "No such duck in your account.")
+        return detail, a
+    try:
+        detail = user_client.device_by_unique_id(unique_id) if unique_id else {}
+    except IoTConnectError:
+        detail = {}
+    if not detail:
+        raise PortalError(404, "No such duck in your account.")
+    return detail, user_client
 
 
 def device_config(detail):
@@ -304,10 +332,14 @@ def add_device(user_client, token, b):
     if not (cert.startswith("-----BEGIN CERTIFICATE-----") and cert.endswith("-----END CERTIFICATE-----")):
         raise PortalError(400, "Paste the whole certificate the duck printed, "
                                "from -----BEGIN CERTIFICATE----- to -----END CERTIFICATE-----.")
-    entity_guid = own_entity(user_client, token)
-    if len(data_of(user_client.devices())) >= MAX_DEVICES:
-        raise PortalError(409, "This account already has %d devices. Remove one to add another." % MAX_DEVICES)
-    a = admin()
+    info = me(user_client, token)
+    entity_guid = info["entityGuid"]
+    if info["siteAccount"]:
+        if len(data_of(user_client.devices())) >= MAX_DEVICES:
+            raise PortalError(409, "This account already has %d devices. Remove one to add another." % MAX_DEVICES)
+        a = admin()
+    else:
+        a = user_client  # its own access, so no per-account limit; /IOTCONNECT may still refuse
     try:
         a.create_device(duid, name, duck_template_guid(), entity_guid, certificate=cert, extra=DEVICE_EXTRA)
     except IoTConnectError as e:
@@ -320,21 +352,13 @@ def add_device(user_client, token, b):
     return {"guid": detail.get("guid"), "uniqueId": duid, "config": device_config(detail)}
 
 
-def owned_device(user_client, token, unique_id):
-    entity_guid = own_entity(user_client, token)
-    detail = admin().device_by_unique_id(unique_id) if unique_id else {}
-    if not detail or (detail.get("entityGuid") or "").upper() != entity_guid.upper():
-        raise PortalError(404, "No such duck in your account.")
-    return detail
-
-
 def remove_device(user_client, token, b):
-    detail = owned_device(user_client, token, (b.get("uniqueId") or "").strip())
-    admin().delete_device(detail["guid"])
+    detail, api = device_access(user_client, token, (b.get("uniqueId") or "").strip())
+    api.delete_device(detail["guid"])
     print(json.dumps({"event": "device-remove", "email": token_user(token).get("userId"),
                       "uniqueId": detail.get("uniqueId")}))
     return {"removed": detail.get("uniqueId")}
 
 
 def get_device_config(user_client, token, unique_id):
-    return device_config(owned_device(user_client, token, (unique_id or "").strip()))
+    return device_config(device_access(user_client, token, (unique_id or "").strip())[0])

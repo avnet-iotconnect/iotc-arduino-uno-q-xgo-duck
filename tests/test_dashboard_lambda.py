@@ -238,8 +238,10 @@ class PortalModeTest(unittest.TestCase):
     def test_me(self):
         status, out = call(event('GET', '/api/dash/me', token=make_token('E-ANN')))
         self.assertEqual(status, 200)
-        self.assertEqual((out['entity'], out['canManageDevices']), ('AcmeSmith', True))
-        self.assertFalse(call(event('GET', '/api/dash/me', token=make_token('E-OTHER')))[1]['canManageDevices'])
+        self.assertEqual((out['entity'], out['canManageDevices'], out['siteAccount']), ('AcmeSmith', True, True))
+        with patch('builtins.print'):
+            out = call(event('GET', '/api/dash/me', token=make_token('E-OTHER')))[1]
+        self.assertEqual((out['canManageDevices'], out['siteAccount']), (True, False))
 
     def test_add_device_in_own_entity(self):
         body = {'uniqueId': 'duck-bea', 'displayName': 'Bea duck', 'certificate': CERT}
@@ -258,9 +260,6 @@ class PortalModeTest(unittest.TestCase):
                                     {'uniqueId': 'bad id!', 'certificate': CERT}, tok))[0], 400)
         self.assertEqual(call(event('POST', '/api/dash/device/add',
                                     {'uniqueId': 'duck-bea', 'certificate': 'junk'}, tok))[0], 400)
-        # Only accounts made on this site, so the admin login is never used elsewhere.
-        self.assertEqual(call(event('POST', '/api/dash/device/add', {'uniqueId': 'duck-bea', 'certificate': CERT},
-                                    make_token('E-OTHER')))[0], 403)
         self.iotc.visible = [{}, {}, {}]
         self.assertEqual(call(event('POST', '/api/dash/device/add',
                                     {'uniqueId': 'duck-bea', 'certificate': CERT}, tok))[0], 409)
@@ -303,6 +302,71 @@ class PortalModeTest(unittest.TestCase):
                               ({'uniqueId': '../x', 'action': 'start'}, 400)):
                 self.assertEqual(call(event('POST', '/api/dash/video', b, token=tok))[0], status, b)
         self.assertFalse([c for c in self.iotc.calls if c[0] in ('start_video', 'video_stream')])
+
+    def test_short_entity_lookup_is_retried_before_refusing(self):
+        # /IOTCONNECT once answered without the sign-up's entity, and the owner was told the account wasn't made here.
+        full, answers = self.iotc.entities_list, []
+
+        def entities():
+            answers.append(len(answers))
+            return {'data': [e for e in full if e['guid'] != 'E-ANN'] if len(answers) == 1 else full}
+
+        self.iotc.entities = entities
+        with patch('builtins.print'):
+            status, out = call(event('POST', '/api/dash/video', {'uniqueId': 'duck-ann', 'action': 'start'},
+                                     token=make_token('E-ANN')))
+        self.assertEqual(status, 200, out)
+        self.assertEqual(len(answers), 2)
+
+    def console_login(self):
+        """An /IOTCONNECT console login (here an admin outside the sign-up parent) and an admin login that may only
+        read the entity list, so any other use of it fails the test."""
+        iotc = self.iotc
+
+        class EntitiesOnly:
+            def __getattr__(self, name):
+                if name != 'entities':
+                    raise AssertionError('admin login used for ' + name)
+                return iotc.entities
+
+        return make_token('E-OTHER', 'admin@example.com'), patch.object(portal, 'admin', EntitiesOnly)
+
+    def test_console_login_manages_any_duck_with_its_own_access(self):
+        tok, admin_only_lists = self.console_login()
+        self.iotc.visible = [{}, {}, {}, {}]  # past the sign-up limit: it doesn't apply
+        with admin_only_lists, patch('builtins.print') as printed:
+            status, out = call(event('POST', '/api/dash/device/add', {'uniqueId': 'duck-zed', 'certificate': CERT}, tok))
+            self.assertEqual(status, 200, out)
+            # Another entity's duck: /IOTCONNECT lets this login see it, so it can stream and remove it.
+            status, out = call(event('POST', '/api/dash/video', {'uniqueId': 'duck-ann', 'action': 'start'}, tok))
+            self.assertEqual(status, 200, out)
+            self.assertEqual(call(event('POST', '/api/dash/video', {'uniqueId': 'duck-ann', 'action': 'stop'}, tok)),
+                             (200, {'stopped': True}))
+            self.assertEqual(call(event('GET', '/api/dash/device/config', token=tok, qs={'uniqueId': 'duck-ann'}))[0],
+                             200)
+            self.assertEqual(call(event('POST', '/api/dash/device/remove', {'uniqueId': 'duck-ann'}, tok)),
+                             (200, {'removed': 'duck-ann'}))
+            status, out = call(event('POST', '/api/dash/video', {'uniqueId': 'nope', 'action': 'start'}, tok))
+            self.assertEqual((status, out['error']), (404, 'No such duck in your account.'))
+        self.assertIn(('create_device', 'duck-zed', 'duck-zed', TEMPLATE, 'E-OTHER', CERT,
+                       {'videoStreamResource': 2, 'videoStreamType': 2}), self.iotc.calls)
+        self.assertIn(('start_video', 'duck-ann'), self.iotc.calls)
+        self.assertIn(('delete_device', 'D-ANN'), self.iotc.calls)
+        logged = [json.loads(a[0]) for a, _ in printed.call_args_list if a and str(a[0]).startswith('{')]
+        self.assertIn({'event': 'console-account', 'entityGuid': 'E-OTHER', 'entityFound': True,
+                       'parentEntityGuid': None, 'entitiesListed': 3}, logged)
+
+    def test_console_login_refused_by_iotconnect_is_reported(self):
+        tok, admin_only_lists = self.console_login()
+
+        def refuse(*args, **kwargs):
+            raise IoTConnectError('DELETE Device -> HTTP 403: not allowed')
+
+        self.iotc.delete_device = refuse
+        with admin_only_lists, patch('builtins.print'):
+            status, out = call(event('POST', '/api/dash/device/remove', {'uniqueId': 'duck-ann'}, tok))
+        self.assertEqual(status, 502)
+        self.assertIn('not allowed', out['error'])
 
     def test_video_without_a_webrtc_channel(self):
         self.iotc.start_video = lambda duid: {'channelARN': '', 'viewerCredentials': None}

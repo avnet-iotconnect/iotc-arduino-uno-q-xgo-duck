@@ -209,13 +209,13 @@ def video(c, token, b, src="?"):
     if not VIDEO_UID_RE.match(duid) or action not in ("start", "stop"):
         raise portal.PortalError(400, "uniqueId and action (start or stop) are required")
     if portal.enabled():
-        # The stream calls run with the admin login, so first check the duck is this person's.
-        detail = portal.owned_device(c, token, duid)
+        # A site sign-up streams through the admin login, after checking the duck is its own; any other login
+        # streams with its own access.
+        detail, api = portal.device_access(c, token, duid)
         if action == "start" and detail.get("supportStream") is False:
             # Otherwise /IOTCONNECT still hands out a channel and the viewer waits for a duck that never answers.
             raise portal.PortalError(409, "This duck was created without live video. Remove it and add it "
                                           "again under a new Unique ID to turn live video on.")
-        api = portal.admin()
     else:
         api = c
     print("video %s from %s: %s" % (action, src, duid))

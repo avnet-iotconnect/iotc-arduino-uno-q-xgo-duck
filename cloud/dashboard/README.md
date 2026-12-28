@@ -79,8 +79,9 @@ needs a few seconds to start its camera and join, and an offer sent before that 
 **Stop video**, switching ducks, signing out or closing the page sends `action: "stop"`
 (`PUT .../video-stream` with `action: "stop"`). That stops the stream for every viewer.
 
-In portal mode the backend checks that the duck is in the person's own entity, then makes both calls with the admin
-login. The viewer credentials come from /IOTCONNECT and only allow joining that duck's channel.
+In portal mode, for a person who signed up on the site, the backend checks that the duck is in their own entity, then
+makes both calls with the admin login. Any other /IOTCONNECT login makes them with its own token. The viewer
+credentials come from /IOTCONNECT and only allow joining that duck's channel.
 
 ## Deployment
 
@@ -138,9 +139,9 @@ Portal mode locks the backend to one /IOTCONNECT account and lets people sign up
 |---|---|
 | `GET /api/dash/config` | Tells the page whether portal mode is on, whether sign-up needs a code, and the CAPTCHA site key |
 | `POST /api/dash/signup` | Creates an entity under `PORTAL_PARENT` and a user with `USER_ROLE` in it, with the chosen password, then signs them in |
-| `GET /api/dash/me` | The signed-in person's email, entity, and whether they can add ducks here |
+| `GET /api/dash/me` | The signed-in person's email, entity, and whether they signed up on this site (`siteAccount`) |
 | `POST /api/dash/device/add` | Creates a duck in the person's entity from its Unique ID and the certificate `iotconnect.sh cert` printed, and returns its `iotcDeviceConfig.json` |
-| `POST /api/dash/device/remove` | Deletes one of the person's ducks |
+| `POST /api/dash/device/remove` | Deletes one of the person's ducks, or any duck a non-sign-up login can reach |
 | `GET /api/dash/device/config?uniqueId=` | The duck's `iotcDeviceConfig.json` again |
 
 The solution key and an admin login are in a Secrets Manager secret,
@@ -150,8 +151,12 @@ They are never in the repo, the page, or the Lambda's environment variables.
 
 Guardrails:
 
-- Everything the admin login creates is under `PORTAL_PARENT`. Adding and removing ducks only works for a person whose
-  own entity is directly under it, and only in that entity.
+- Everything the admin login creates is under `PORTAL_PARENT`. For a person whose own entity is directly under it (a
+  sign-up), adding, removing and streaming ducks go through the admin login, only for ducks in that entity, with at
+  most `MAX_DEVICES_PER_USER` ducks (default 3).
+- Any other /IOTCONNECT login, such as the solution's admins, adds, removes and streams ducks with its own token, with
+  no per-account limit, so its /IOTCONNECT role and entity decide which ducks it can reach. Each such use logs a
+  `console-account` line without the email.
 - Devices, telemetry and commands use the person's own token, so /IOTCONNECT itself limits them to their entity.
   Only the template's command list is read with the admin login.
 - With `TURNSTILE_SITE_KEY` set, sign-up needs a solved [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/)
